@@ -17,7 +17,7 @@ export function badgeSvg(kind: BadgeKind) {
 export function BadgeKey({ kind, className = 'size-20' }: { kind: BadgeKind; className?: string }) {
   const b = badgeSvg(kind);
   return (
-    <svg viewBox="0 0 160 160" className={className} aria-hidden="true">
+    <svg viewBox="0 0 160 160" className={`badge-key ${className}`} aria-hidden="true">
       <g dangerouslySetInnerHTML={{ __html: b.art }} />
       <text x="80" y={MID - 5 + b.mono * 0.36} textAnchor="middle" fill={b.ink} style={{ font: `800 ${b.mono}px var(--font-display)`, letterSpacing: '-.02em' }}>{b.mark}</text>
     </svg>

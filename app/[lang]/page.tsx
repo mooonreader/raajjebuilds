@@ -17,7 +17,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="bg-wash">
         <div className="wrap grid items-center gap-10 pb-14 pt-6 md:pb-20 md:pt-10 lg:grid-cols-[1fr_1.15fr]">
           <div>
-            <h1 className="text-[2.9rem] xs:text-6xl md:text-7xl">{t.tagline}</h1>
+            <h1 className="text-[2.9rem] xs:text-6xl md:text-7xl">{t.tagline}<span className="caret" aria-hidden="true" /></h1>
             <p className="mt-5 max-w-lg text-lg">{t.home.intro}</p>
             {state.winner && <p className="mt-5 text-lg">{t.home.winner.replace('{month}', month(state.winner.month))}: <Link href={`/apps/${state.winner.slug}`} className="link font-semibold">{state.winner.name}</Link> {t.home.winnerBy.replace('{builder}', state.winner.builder)}</p>}
             {state.prize_open && <p className="mt-5 max-w-lg">{t.home.prize} <Link href="/rules#month" className="link font-semibold">{t.home.prizeLink}</Link></p>}

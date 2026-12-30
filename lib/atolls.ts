@@ -1,4 +1,5 @@
 import type { Card } from './types';
+import { pixels } from './fun';
 import { ISLANDS } from './islands';
 
 /** Every atoll from north to south, drawn on a grid of keys. "5efgh" is row 5, columns e to h.
@@ -47,7 +48,7 @@ export function crowned(by: Record<string, Card[]>): string | undefined {
   return Object.entries(by).sort(([a, x], [b, y]) => y.length - x.length || at(x).localeCompare(at(y)) || a.localeCompare(b))[0]?.[0];
 }
 /** A crown made of small keys, 7 wide and 4 high. */
-export const CROWN = ['x  x  x', 'x xxx x', 'xxxxxxx', 'xxxxxxx'].flatMap((r, y) => [...r].flatMap((c, x) => (c === 'x' ? [`M${x} ${y}h1.02v1.02h-1.02z`] : []))).join('');
+export const CROWN = pixels(['x  x  x', 'x xxx x', 'xxxxxxx', 'xxxxxxx']);
 export const GOLD = '#ffd23f';
 
 /** Unlit, then warmer with every app. */

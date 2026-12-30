@@ -1,4 +1,5 @@
 'use client';
+import { burst } from '@/lib/fun';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { call } from '@/lib/supabase-browser';
@@ -84,7 +85,7 @@ export function SubmitForm() {
     } catch { setErr(t.errors.offline); setState('idle'); }
   };
 
-  if (state === 'done') return <div role="status"><h1 className="text-5xl">{s.doneTitle}</h1><p className="mt-4 max-w-md text-lg">{s.doneBody}</p><Link href="/account" className="btn btn-ink mt-8">{s.toAccount}</Link></div>;
+  if (state === 'done') return <div role="status" ref={(e) => { if (e) burst(e.querySelector('h1')!, 34); }}><h1 className="text-5xl">{s.doneTitle}</h1><p className="mt-4 max-w-md text-lg">{s.doneBody}</p><Link href="/account" className="btn btn-ink mt-8">{s.toAccount}</Link></div>;
 
   const need = (k: string) => bad.includes(k) && <p id={`e-${k}`} className="bad mt-1.5">{s.need[k]}</p>;
   const inputs = (k: string) => ({ id: k, 'data-f': k, 'aria-invalid': bad.includes(k) || undefined, 'aria-describedby': bad.includes(k) ? `e-${k}` : undefined, className: 'field mt-2' });

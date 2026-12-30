@@ -79,16 +79,47 @@
 
 .atolls { overflow: visible; }
 .atolls text { font-family: var(--font-text); }
-.atoll { animation: lit .5s calc(var(--i) * 45ms) backwards; }
 .atoll .caps { transition: transform .08s, filter .12s; }
 .atoll:is(:hover, :focus-visible) .caps { transform: translateY(.2px); filter: brightness(1.35); }
 .atoll:is(:hover, :focus-visible) text { fill: #fff; text-decoration: underline; }
 .atoll:focus-visible { outline: none; }
 .atoll:focus-visible rect { stroke: var(--color-hot); stroke-width: .3; }
-@keyframes lit { 0% { opacity: 0 } 100% { opacity: 1 } }
+
+/* Moving parts. Short, and only where someone is looking or pressing. */
+.caret { display: inline-block; width: .42em; height: .72em; margin-inline-start: .14em; border-radius: .08em; background: var(--color-hot); animation: blink 1s steps(2, jump-none) 5; }
+@keyframes blink { 0% { opacity: 1 } 100% { opacity: 0 } }
+.board .key { animation: land .5s calc(var(--i) * 28ms) cubic-bezier(.3, 1.5, .5, 1) backwards; }
+@keyframes land { 0% { transform: translateY(-26px) rotate(-5deg) } 100% { transform: none } }
+.board, .board .key { transition: transform .07s, box-shadow .25s, background .25s, color .25s; }
+.board.lit { background: #0e1013; box-shadow: inset 0 2px 0 #23272b, 0 0 70px -6px rgb(255 91 34 / .55); }
+.board.lit .key { --g: hsl(calc(var(--i) * 24) 95% 62%); background: #1a1d21; color: var(--g); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 5px 0 #000, 0 3px 20px 1px var(--g); }
+.board.lit .key:is(:active, .dn) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 0 0 #000, 0 0 30px 5px var(--g); }
+.logo:hover svg { animation: tap .32s; }
+.logo:active svg { transform: translateY(3px); }
+@keyframes tap { 40% { transform: translateY(4px) scaleY(.93) } 75% { transform: translateY(-2px) } }
+.app-logo { transition: transform .25s cubic-bezier(.3, 1.9, .5, 1); }
+.row:hover .app-logo { transform: rotate(-6deg) scale(1.08); }
+::view-transition-group(*) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3, 1.25, .5, 1); }
+[data-seen] .atoll { animation: ripple .55s calc(var(--i) * 60ms) ease-out; }
+[data-seen] .atoll.on { animation-name: glow; animation-duration: .9s; }
+@keyframes ripple { 35% { transform: translateY(-.7px); filter: brightness(1.7) } }
+@keyframes glow { 30% { transform: translateY(-1.5px); filter: brightness(1.8) } 60% { transform: translateY(.3px); filter: brightness(.8) } }
+.crown { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-seen] .crown { animation: crown .9s 1.5s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.atoll:hover .crown { animation: nod .5s; }
+@keyframes crown { 0% { transform: translateY(-14px) rotate(-25deg); opacity: 0 } 60% { transform: translateY(1px) rotate(6deg); opacity: 1 } 100% { transform: none } }
+@keyframes nod { 30% { transform: translateY(-1.5px) rotate(-14deg) } 65% { transform: rotate(10deg) } }
+.boat { opacity: 0; --to: 64px; }
+.boat.far { --to: 262px; }
+[data-seen] .boat { animation: sail 11s 1s linear; }
+.boat.far { animation-duration: 20s !important; }
+@keyframes sail { 0% { transform: translate(-26px, 0); opacity: 0 } 6%, 94% { opacity: 1 } 25% { transform: translate(calc(-26px + (var(--to) + 26px) * .25), .6px) rotate(1deg) } 50% { transform: translate(calc(-26px + (var(--to) + 26px) * .5), -.4px) rotate(-1deg) } 75% { transform: translate(calc(-26px + (var(--to) + 26px) * .75), .6px) rotate(1deg) } 100% { transform: translate(var(--to), 0); opacity: 0 } }
+.badge-key { transition: transform .3s cubic-bezier(.3, 1.9, .5, 1); }
+.badge-key:hover { transform: translateY(-4px) rotate(-7deg); }
 
 .toast { animation: up .3s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  .btn:hover:not(:disabled), .key:hover { transform: none; }
+  .btn:hover:not(:disabled), .key:hover, .row:hover .app-logo, .badge-key:hover { transform: none; }
+  .boat { display: none; }
 }

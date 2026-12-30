@@ -3,12 +3,12 @@ import type { Card } from '@/lib/types';
 import type { Dict } from '@/lib/i18n/en';
 import { VoteButton } from './vote-button';
 
-export function AppRow({ app, t }: { app: Card; t: Dict }) {
+export function AppRow({ app, t, slide }: { app: Card; t: Dict; slide?: boolean }) {
   return (
-    <li className="border-b border-line">
+    <li className="row border-b border-line" style={slide ? { viewTransitionName: `app-${app.id}` } : undefined}>
       <div className="wrap relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-5 md:grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] md:gap-6">
         <span className="num hidden text-lg text-mute md:block" aria-hidden="true">{app.rank}</span>
-        <Logo path={app.logo} className="size-14 md:size-16" />
+        <Logo path={app.logo} className="app-logo size-14 md:size-16" />
         <div className="min-w-0">
           <h3 className="text-xl md:text-2xl"><Link href={`/apps/${app.slug}`} className="after:absolute after:inset-0 hover:underline">{app.name}</Link></h3>
           <p className="mt-0.5">{app.tagline}</p>

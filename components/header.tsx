@@ -19,7 +19,7 @@ export function Header() {
   return (
     <header className="relative z-30 bg-wash">
       <div className="wrap flex min-h-19 items-center gap-6">
-        <Link href="/" className="flex items-center gap-3" aria-label="RaajjeBuilds"><Mark className="size-11" /><span className="display text-2xl">RaajjeBuilds</span></Link>
+        <Link href="/" className="logo flex items-center gap-3" aria-label="RaajjeBuilds"><Mark className="size-11" /><span className="display text-2xl">RaajjeBuilds</span></Link>
         <nav aria-label={t.nav.menu} className="ms-auto hidden items-center gap-7 md:flex">{items}{account}<Link href="/submit" className="btn btn-hot min-h-11">{t.nav.launch}</Link></nav>
         <details ref={menu} className="group ms-auto md:hidden">
           <summary className="flex min-h-11 min-w-11 list-none items-center justify-end font-semibold [&::-webkit-details-marker]:hidden">{t.nav.menu}</summary>

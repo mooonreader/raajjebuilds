@@ -5,7 +5,7 @@ export const en = {
   footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team. Works on our machine.' },
   home: {
     intro: 'Apps and websites by Maldivians, in one place. Beats scrolling up through fourteen Viber groups.',
-    keys: { escape: 'No escape. Only apps.', tab: 'You have enough tabs open.', shift: 'SHIP IT. Sorry, caps.', control: 'Nobody is in control. We checked.', any: 'You found it. Everyone asks where it is.' } as Record<string, string>,
+    keys: { escape: 'No escape. Only apps.', tab: 'You have enough tabs open.', shift: 'SHIP IT. Sorry, caps.', control: 'Nobody is in control. We checked.', any: 'You found it. Psst: now type DARK. Then MAS.', dark: 'Now it runs 20% faster.', mas: 'Fish delivery.' } as Record<string, string>,
     apps: 'The apps', top: 'Most votes', fresh: 'Newest',
     emptyTitle: 'No apps yet', emptyBody: 'We’re checking the first ones. Built something? Send it in.',
     how: 'How it works',
