@@ -60,7 +60,7 @@ export function Admin() {
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
       <p className="num mt-2">{d.counts.users} {d.counts.users === 1 ? 'account' : 'accounts'}, {d.counts.votes} votes ({d.counts.votes_today} in 24 hours), {d.state.live_apps} live {d.state.live_apps === 1 ? 'app' : 'apps'}{d.counts.errors_today > 0 && <strong className="text-red">, {d.counts.errors_today} errors in 24 hours</strong>}</p>
-      <nav className="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="Admin sections">{tabs.map(([n, c]) => <button key={n} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className="tab">{n}{c !== null && ` (${c})`}</button>)}</nav>
+      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Admin sections">{tabs.map(([n, c]) => <button key={n} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className="tab">{n}{c !== null && ` (${c})`}</button>)}</nav>
       <div className="mt-6">
         {tab === 'To check' && (pending.length ? pending.map((a) => <Review key={a.id} a={a} run={run} onEdit={() => setEdit(a)} />) : <p>Nothing to check. New apps show up here.</p>)}
         {tab === 'All apps' && d.apps.map((a) => (

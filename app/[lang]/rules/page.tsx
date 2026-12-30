@@ -7,10 +7,10 @@ export default function Rules() {
   return (
     <Prose title="Voting rules">
       <h2>Going live</h2>
-      <p>We check each app by hand. Once it’s approved, it’s live and people can vote for it.</p>
+      <p>We check each app by hand. Once it’s approved, it’s live and people can vote for it. Yes, there are rules. Somebody always has a cousin with forty phones.</p>
       <p><strong>Spotted apps</strong> are ones our team found online. The small i on the app’s page says where, and lets the builder claim it or ask us to take it down.</p>
       <h2>Your vote</h2>
-      <ul><li>Voting never closes. Apps get better, so a vote can come any time.</li><li>One vote per account for each app. You can vote for as many apps as you like.</li><li>You can take a vote back.</li><li>Builders can’t vote for their own app.</li><li>One person, one account. Please don’t make extra accounts to vote.</li></ul>
+      <ul><li>Voting never closes. Apps get better, so a vote can come any time.</li><li>One vote per account for each app. You can vote for as many apps as you like.</li><li>You can take a vote back.</li><li>Builders can’t vote for their own app. We know you love it.</li><li>One person, one account. Please don’t make extra accounts to vote. We do check, and it’s embarrassing for everyone.</li></ul>
       <h2>The order</h2>
       <p>Most votes first. If two apps have the same number, the one that got there first goes higher.</p>
       <h2 id="month">App of the month</h2>
@@ -21,7 +21,7 @@ export default function Rules() {
         <li>A tie goes to the app with more votes that month, then to the one that got there first.</li>
         <li>A Spotted app can get votes, but its builder has to claim it before the month ends to be on the shortlist.</li>
         <li>We remove fake votes first, then announce the winner here. An app can win once, so others get a turn.</li>
-        <li>If someone on our team built an app, they don’t score it.</li>
+        <li>If someone on our team built an app, they don’t score it. They may stand nearby and look hopeful.</li>
       </ul>
       <h2 id="prize">The January prize</h2>
       <ul>

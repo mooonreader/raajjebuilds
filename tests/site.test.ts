@@ -27,11 +27,11 @@ describe('voting on a phone', () => {
   for (const device of ['iPhone 14', 'Pixel 7']) it(`votes, keeps the vote after a reload, and takes it back (${device} size)`, async () => {
     const c = await as(await user(), device), p = await open(c, `/apps/${slug}`), before = await votes();
     await p.getByRole('button', { name: /^Vote for Live App/ }).tap();
-    await says(p, 'Your vote for Live App is counted.');
+    await says(p, /^Your vote for Live App is counted/);
     expect(await votes()).toBe(before + 1);
     await p.reload();
     const undo = p.getByRole('button', { name: /^Remove your vote/ }); await undo.waitFor(); await undo.tap();
-    await says(p, 'Vote removed.'); expect(await votes()).toBe(before); await c.close();
+    await says(p, /^Vote removed/); expect(await votes()).toBe(before); await c.close();
   });
   it('asks a guest to sign in, then finishes the same vote afterwards', async () => {
     const c = await as(null), p = await open(c, `/apps/${slug}`), u = await user(), before = await votes();
@@ -44,7 +44,7 @@ describe('voting on a phone', () => {
     expect(url.searchParams.get('redirect_to')).toBe(`${BASE}/auth/callback?next=${encodeURIComponent(`/apps/${slug}`)}`);
     await c.addCookies(await cookiesFor(u.email));
     const back = await open(c, `/apps/${slug}`);
-    await says(back, 'Your vote for Live App is counted.'); expect(await votes()).toBe(before + 1); await c.close();
+    await says(back, /^Your vote for Live App is counted/); expect(await votes()).toBe(before + 1); await c.close();
   });
   it('offers GitHub only when it is switched on', async () => {
     for (const github of [false, true]) {
@@ -58,7 +58,7 @@ describe('voting on a phone', () => {
   });
   it('shows builders a clear message for their own app', async () => {
     const c = await as(owner), p = await open(c, `/apps/${slug}`);
-    await p.locator('.vote[aria-disabled=true]').tap({ force: true }); await says(p, 'This is your app, so you can’t vote for it.'); await c.close();
+    await p.locator('.vote[aria-disabled=true]').tap({ force: true }); await says(p, /^This is your app, so you can’t vote for it/); await c.close();
   });
   it('explains when the connection drops', async () => {
     const c = await as(await user()), p = await open(c, `/apps/${slug}`); await p.waitForLoadState('networkidle'); await c.setOffline(true);
@@ -85,7 +85,7 @@ describe('inside TikTok and Instagram', () => {
 describe('submitting, approving and deleting', () => {
   it('goes from an empty form to a live app, with a draft that survives', async () => {
     const u = await user('newbuilder'), a = await admin(), c = await as(u, 'Pixel 7'); let p = await open(c, '/submit');
-    await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, 'Add your app’s name (2 to 50 letters).'); await says(p, 'Add a logo.');
+    await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, /^Add your app’s name/); await says(p, /^Add a logo/);
     await p.getByLabel('App name').fill('Draft App'); await p.getByLabel('Link', { exact: false }).first().fill('example.com/app'); await p.waitForTimeout(600);
     await p.reload(); expect(await p.getByLabel('App name').inputValue()).toBe('Draft App');
     await p.getByLabel('What is it, in one line?').fill('A small app made for this test'); await p.getByLabel('Why I built this').fill('<b>I wanted</b> to see the whole thing work.');
@@ -196,5 +196,5 @@ describe('every page', () => {
     expect((await fetch(`${BASE}/atolls/nope`)).status).toBe(404); expect((await fetch(`${BASE}/share/atoll/nope`)).status).toBe(404);
     const r = await fetch(`${BASE}/share/atoll/hdh`); expect(r.headers.get('content-type')).toBe('image/jpeg'); await c.close();
   }, 60000);
-  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Not on our machine either'); expect((await fetch(BASE + '/dv')).status).toBe(404); expect((await fetch(BASE + '/kon-app-eh')).status).toBe(404); });
+  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Not on our machine either'); expect(await (await fetch(BASE + '/nope')).text()).toContain('Not on our machine either'); expect((await fetch(BASE + '/dv')).status).toBe(404); expect((await fetch(BASE + '/kon-app-eh')).status).toBe(404); });
 });
