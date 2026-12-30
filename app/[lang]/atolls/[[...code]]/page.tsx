@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Share } from '@/components/app-actions';
 import { AppRow } from '@/components/app-row';
-import { AtollMap, Heat } from '@/components/atoll-map';
-import { ATOLLS, byAtoll } from '@/lib/atolls';
+import { AtollMap, Crown, Heat } from '@/components/atoll-map';
+import { ATOLLS, byAtoll, crowned } from '@/lib/atolls';
 import { SITE_URL } from '@/lib/env';
 import { dict, fill, type Lang } from '@/lib/i18n';
 import { getRanking } from '@/lib/supabase-public';
@@ -26,15 +26,16 @@ export async function generateMetadata(p: P): Promise<Metadata> {
 }
 export default async function Atolls(p: P) {
   const { t, a, by, n, title } = await load(p);
-  const counts = Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.length]));
+  const king = crowned(by), counts = Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.length]));
   return (
     <>
       <section className="on-dark bg-case text-white">
         <div className="wrap py-10 md:py-14">
+          {a && a.code === king && <Crown className="mb-4 w-20" />}
           <h1 className="max-w-3xl text-5xl md:text-7xl">{title}</h1>
-          <p className="mt-4 max-w-xl text-lg">{a ? (n ? t.atolls.share : t.atolls.empty) : t.atolls.body}</p>
+          <p className="mt-4 max-w-xl text-lg">{a ? (a.code === king ? t.atolls.crown : n ? t.atolls.share : t.atolls.empty) : t.atolls.body}</p>
           <div className="mt-6 flex flex-wrap items-center gap-4">{!n && <Link href="/submit" className="btn btn-hot">{t.nav.launch}</Link>}{a && <Link href="/atolls" className="link min-h-11 content-center font-semibold">{t.atolls.all}</Link>}</div>
-          <div className="mt-8"><AtollMap counts={counts} only={a?.code} /></div>
+          <div className="mt-8"><AtollMap counts={counts} only={a?.code} crown={king} /></div>
           <div className="mt-6"><Heat /></div>
         </div>
       </section>

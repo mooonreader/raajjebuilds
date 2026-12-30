@@ -23,7 +23,7 @@ export default function Rules() {
       </ul>
       <h2 id="prize">The January prize</h2>
       <ul>
-        <li>January’s app of the month gets a free Claude Pro membership for its builder. We contact them by the email they signed in with.</li>
+        <li>January’s app of the month gets 1 month of Claude Pro, free, for its builder. We contact them by the email they signed in with.</li>
         <li>Claude is for people 18 or older, so the person who receives it needs to be too.</li>
         <li>The RaajjeBuilds team pays for this. Anthropic, the company that makes Claude, isn’t involved.</li>
       </ul>

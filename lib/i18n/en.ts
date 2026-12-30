@@ -10,7 +10,8 @@ export const en = {
     emptyTitle: 'No apps yet', emptyBody: 'We’re checking the first ones. Built something? Send it in.',
     how: 'How it works',
     steps: [['Send your app', 'It takes about 3 minutes, so less than npm install.'], ['We check it', 'A real person opens the link and makes sure it’s safe. Then it’s live.'], ['People vote', 'One vote per app, and voting never closes. So keep shipping.'], ['One app a month wins', 'The ten apps with the most new votes go to our team. We score them and pick the app of the month.']] as [string, string][],
-    prize: 'January’s app of the month gets a free Claude Pro membership.', prizeLink: 'How we pick it',
+    prize: 'January’s app of the month gets 1 month of Claude Pro, free.', prizeLink: 'How we pick it',
+    nudge: 'App of the month wins 1 month of Claude Pro.', nudgeLink: 'Submit your app!',
     winner: 'App of the month, {month}', winnerBy: 'by {builder}',
   },
   vote: { vote: 'Vote', voted: 'Voted', votes: 'votes', one: 'vote', by: 'by', up: 'Vote for {app}', undo: 'Remove your vote for {app}', own: 'This is your app, so you can’t vote for it.', thanks: 'Your vote for {app} is counted.', removed: 'Vote removed.' },
@@ -29,6 +30,7 @@ export const en = {
   atolls: {
     title: 'Which atoll is building?', body: 'Every app lights up the atoll it came from. If yours is dark, somebody there is still “almost done”.',
     one: '{atoll} built 1 app.', many: '{atoll} built {n} apps.', none: '{atoll}: 0 apps. So far.',
+    crown: 'Most apps in the country, so the crown is here. Other atolls are typing.',
     share: 'Tell your island group. Then tell the island next door.', empty: 'Somebody there has a half-finished app. Finish it and light up the first key.',
     tell: 'Show off {atoll}', all: 'See the whole map', list: 'See every atoll', app: 'app', apps: 'apps',
   },

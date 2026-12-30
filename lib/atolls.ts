@@ -41,6 +41,15 @@ export function atollOf(island: string | null): Atoll | undefined {
 }
 export const byAtoll = (apps: Card[]) => apps.reduce<Record<string, Card[]>>((o, a) => { const x = atollOf(a.island); if (x) (o[x.code] ??= []).push(a); return o; }, {});
 
+/** The atoll with the most apps wears the crown. On a tie it stays with whoever got there first. */
+export function crowned(by: Record<string, Card[]>): string | undefined {
+  const at = (l: Card[]) => l.reduce((m, a) => (a.live_since > m ? a.live_since : m), '');
+  return Object.entries(by).sort(([a, x], [b, y]) => y.length - x.length || at(x).localeCompare(at(y)) || a.localeCompare(b))[0]?.[0];
+}
+/** A crown made of small keys, 7 wide and 4 high. */
+export const CROWN = ['x  x  x', 'x xxx x', 'xxxxxxx', 'xxxxxxx'].flatMap((r, y) => [...r].flatMap((c, x) => (c === 'x' ? [`M${x} ${y}h1.02v1.02h-1.02z`] : []))).join('');
+export const GOLD = '#ffd23f';
+
 /** Unlit, then warmer with every app. */
 export const HEAT = ['#545b62', '#a9482a', '#de5122', '#ff7a45', '#ffc2a3'];
 export const heat = (n: number) => HEAT[n === 0 ? 0 : n === 1 ? 1 : n < 4 ? 2 : n < 8 ? 3 : 4];
