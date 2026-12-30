@@ -12,7 +12,7 @@ export default function About() {
       <p>Anyone who made something and wants people to use it: students, freelancers, teams, companies. Big or small, finished or still rough. It should be made by Maldivians or made in the Maldives, and you need to have built it or have permission to post it.</p>
       <h2>What it costs</h2>
       <p>Nothing. Adding an app is free and so is voting.</p>
-      <p><Link href="/submit">Launch your app</Link> or <Link href="/contact">write to us</Link>.</p>
+      <p><Link href="/submit">Add your app</Link> or <Link href="/contact">write to us</Link>.</p>
     </Prose>
   );
 }

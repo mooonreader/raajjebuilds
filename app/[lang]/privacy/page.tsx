@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Privacy policy', description: 'What 
 export default function Privacy() {
   return (
     <Prose title="Privacy policy">
-      <p className="border-2 border-ink bg-wash p-4"><strong>Draft.</strong> This describes what the site really does today. It still needs a Maldivian lawyer’s review. Last updated 30 December 2026.</p>
+      <p className="rounded-lg bg-wash p-4"><strong>Draft.</strong> This describes what the site really does today. It still needs a Maldivian lawyer’s review. Last updated 30 December 2026.</p>
       <p>RaajjeBuilds is run by the RaajjeBuilds team. We try to collect as little as possible. Just browsing needs no account.</p>
       <h2>What we keep, and why</h2>
       <ul>

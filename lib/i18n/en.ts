@@ -1,13 +1,15 @@
 export const en = {
   tagline: 'See what Raajje is building.',
   description: 'Apps and websites made by Maldivians, all in one place. Try them, and vote for the ones you like.',
-  nav: { home: 'Home', ranking: 'All apps', about: 'About', launch: 'Launch your app', signIn: 'Sign in', account: 'My account', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
-  footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team.' },
+  nav: { home: 'Home', ranking: 'All apps', about: 'About', launch: 'Add your app', signIn: 'Sign in', account: 'My account', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
+  footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team. Works on our machine.' },
   home: {
+    intro: 'Apps and websites by Maldivians, in one place. Beats scrolling up through fourteen Viber groups.',
+    keys: { escape: 'No escape. Only apps.', tab: 'You have enough tabs open.', shift: 'SHIP IT. Sorry, caps.', control: 'Nobody is in control. We checked.', any: 'You found it. Everyone asks where it is.' } as Record<string, string>,
     apps: 'The apps', top: 'Most votes', fresh: 'Newest',
     emptyTitle: 'No apps yet', emptyBody: 'We’re checking the first ones. Built something? Send it in.',
     how: 'How it works',
-    steps: [['Send your app', 'It takes about 3 minutes.'], ['We check it', 'A person opens the link and makes sure it’s safe. Then it goes live.'], ['People vote', 'One vote per app, and voting never closes. Keep improving it and keep collecting votes.']] as [string, string][],
+    steps: [['Send your app', 'It takes about 3 minutes, so less than npm install.'], ['We check it', 'A real person opens the link and makes sure it’s safe. Then it’s live.'], ['People vote', 'One vote per app, and voting never closes. So keep shipping.'], ['One app a month wins', 'The ten apps with the most new votes go to our team. We score them and pick the app of the month.']] as [string, string][],
     prize: 'January’s app of the month gets a free Claude Pro membership.', prizeLink: 'How we pick it',
     winner: 'App of the month, {month}', winnerBy: 'by {builder}',
   },
@@ -38,7 +40,7 @@ export const en = {
   categories: { business: 'Business', community: 'Community', education: 'Education', entertainment: 'Entertainment', finance: 'Finance', food: 'Food', games: 'Games', government: 'Public services', health: 'Health', news: 'News', productivity: 'Productivity', shopping: 'Shopping', tools: 'Tools', transport: 'Transport', travel: 'Travel', other: 'Other' } as Record<string, string>,
   builder: { apps: 'Apps', links: 'Links' },
   submit: {
-    title: 'Launch your app', body: 'About 3 minutes. Your answers save on this phone as you go. The team checks each app before it goes live.', signIn: 'Sign in to start. Your draft stays here.',
+    title: 'Add your app', body: 'About 3 minutes. Your answers save on this phone as you go. The team checks each app before it goes live.', signIn: 'Sign in to start. Your draft stays here.',
     name: 'App name', url: 'Link', urlHint: 'Where people can open or download it', tagline: 'What is it, in one line?', story: 'Why I built this', storyHint: 'What was the problem? Who is it for? Write it like you’d tell a friend.', category: 'Category', choose: 'Choose one',
     logo: 'Logo', logoHint: 'Square works best', shots: 'Screenshots', shotsHint: '1 to 5 pictures', add: 'Add', change: 'Change', remove: 'Remove', uploading: 'Uploading…', retry: 'Try again',
     builder: 'Your name or team name', builderHint: 'Shown on the site', island: 'Your island (optional)', islandHint: 'Such as “HDh. Kulhudhuffushi”. You get an island badge.', social: 'Social links (optional)',
@@ -58,7 +60,7 @@ export const en = {
     names: { 'month-winner': 'App of the month', 'top-10': 'Top 10', island: 'Island badge' } as Record<string, string>,
     download: 'Download image', code: 'Code for your website', copy: 'Copy code', copied: 'Code copied',
   },
-  notFound: { title: 'Nothing here', body: 'This page doesn’t exist, or the app isn’t live yet.', home: 'See the apps' },
+  notFound: { title: '404. Not on our machine either.', body: 'This page doesn’t exist, or the app isn’t live yet.', home: 'See the apps' },
   error: { title: 'Something broke on our side', body: 'Your votes are safe. Try again in a moment.', retry: 'Try again' },
   loading: 'Loading…',
 };

@@ -144,6 +144,6 @@ function Pick({ label, name, multiple, onFiles }: { label: string; name: string;
   );
 }
 function Pic({ shot, className, loading }: { shot: Shot; className: string; loading: string }) {
-  if (shot.path) return <img src={`/img/${shot.path}`} alt="" className={`${className} border-2 border-ink object-cover`} />; // eslint-disable-line @next/next/no-img-element
-  return <span role="status" className={`${className} hint grid place-items-center border-2 border-dashed border-ink bg-wash p-1 text-center text-sm`}>{shot.error ? '!' : loading}</span>;
+  if (shot.path) return <img src={`/img/${shot.path}`} alt="" className={`${className} border border-line object-cover`} />; // eslint-disable-line @next/next/no-img-element
+  return <span role="status" className={`${className} hint grid place-items-center border-2 border-dashed border-mute bg-wash p-1 text-center text-sm`}>{shot.error ? '!' : loading}</span>;
 }

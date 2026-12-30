@@ -5,7 +5,7 @@ import { SITE_URL } from '@/lib/env';
 import { fill } from '@/lib/i18n';
 import { call, supabase } from '@/lib/supabase-browser';
 import type { MyApp } from '@/lib/types';
-import { BadgeLid } from './badge';
+import { BadgeKey } from './badge';
 import { CopyButton, Modal, useSite } from './providers';
 
 type Mine = { talent: boolean; handle: string | null; votes: number; apps: MyApp[] };
@@ -47,10 +47,10 @@ export function Account() {
       <ul className="mt-4">{d.apps.map((a) => {
         const st = a.live ? s.status.live : s.status[a.status];
         return (
-          <li key={a.id} className="border-t-2 border-ink py-5">
+          <li key={a.id} className="border-t border-line py-5">
             <div className="flex items-center gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/img/${a.logo}`} alt="" className="size-16 rounded-[22%] border-2 border-ink object-cover" />
+              <img src={`/img/${a.logo}`} alt="" className="size-16 rounded-[22%] object-cover" />
               <div className="min-w-0"><h3 className="text-xl">{a.name}</h3><p className="font-semibold">{st}</p>{a.status === 'rejected' && a.reject_reason && <p className="mt-1">{a.reject_reason}</p>}</div>
             </div>
             <p className="mt-2 flex flex-wrap gap-x-6 font-semibold">
@@ -65,7 +65,7 @@ export function Account() {
                   const code = `<a href="${SITE_URL}/apps/${a.slug}"><img src="${SITE_URL}/embed/${a.slug}/${b.kind}" alt="${a.name.replace(/[&"<>]/g, '')}: ${label.replace(/[&"<>]/g, '')} on RaajjeBuilds" width="220" height="64"></a>`;
                   return (
                     <li key={b.kind} className="flex flex-wrap items-center gap-4">
-                      <BadgeLid kind={b.kind} className="size-20" /><strong className="grow">{label}</strong>
+                      <BadgeKey kind={b.kind} className="size-20" /><strong className="grow">{label}</strong>
                       <a className="btn btn-ink" href={`/share/badge/${a.slug}/${b.kind}`} download={`raajjebuilds-${a.slug}-${b.kind}.png`}>{t.badges.download}</a>
                       <CopyButton text={code} label={t.badges.copy} done={t.badges.copied} />
                     </li>
@@ -77,16 +77,16 @@ export function Account() {
         );
       })}</ul>
 
-      <section className="mt-12 border-t-2 border-ink pt-6">
+      <section className="mt-12 border-t border-line pt-6">
         <label className="flex items-start gap-3 text-lg font-bold"><input type="checkbox" className="mt-1 size-6 shrink-0 accent-green" checked={d.talent} disabled={!d.talent && !adult} onChange={(e) => talent(e.target.checked)} />{s.talent}</label>
         <p className="mt-2 max-w-prose">{s.talentBody}</p>
         {!d.talent && <label className="mt-2 flex min-h-11 items-center gap-3"><input type="checkbox" className="size-6 accent-green" checked={adult} onChange={(e) => setAdult(e.target.checked)} />{s.talent18}</label>}
       </section>
-      <section className="mt-12 border-t-2 border-ink pt-6"><h2 className="text-2xl">{s.danger}</h2><p className="mt-2">{s.dangerBody}</p><button type="button" className="btn btn-line mt-4 text-red" onClick={() => setAsk({})}>{s.danger}</button></section>
+      <section className="mt-12 border-t border-line pt-6"><h2 className="text-2xl">{s.danger}</h2><p className="mt-2">{s.dangerBody}</p><button type="button" className="btn btn-line mt-4 text-red" onClick={() => setAsk({})}>{s.danger}</button></section>
       {ask && (
         <Modal onClose={() => setAsk(null)} label={s.delete}>
           <h2 className="text-2xl">{ask.app ? fill(s.deleteApp, { app: ask.app.name }) : s.danger}</h2>{!ask.app && <p className="mt-3">{s.dangerBody}</p>}
-          <button type="button" className="btn mt-5 w-full bg-red text-white" disabled={busy} onClick={remove}>{ask.app ? s.delete : s.dangerConfirm}</button>
+          <button type="button" className="btn btn-red mt-5 w-full" disabled={busy} onClick={remove}>{ask.app ? s.delete : s.dangerConfirm}</button>
         </Modal>
       )}
     </>

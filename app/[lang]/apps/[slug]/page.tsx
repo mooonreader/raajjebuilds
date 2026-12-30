@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/components/app-row';
 import { Report, Share } from '@/components/app-actions';
-import { BadgeLid } from '@/components/badge';
+import { BadgeKey } from '@/components/badge';
 import { Socials } from '@/components/socials';
 import { VoteButton } from '@/components/vote-button';
 import { SITE_URL } from '@/lib/env';
@@ -30,7 +30,7 @@ export default async function AppPage({ params }: P) {
   const link = `${SITE_URL}/apps/${a.slug}`;
   return (
     <article>
-      <header className="on-dark bg-ink text-white">
+      <header className="bg-wash">
         <div className="wrap grid gap-8 py-10 md:grid-cols-[1fr_auto] md:items-center md:py-16">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
             <Logo path={a.logo} eager className="size-24 md:size-40" />
@@ -42,16 +42,15 @@ export default async function AppPage({ params }: P) {
           </div>
         </div>
       </header>
-      <div className="bands" aria-hidden="true" />
       <div className="wrap grid gap-12 py-10 md:grid-cols-[2fr_1fr] md:py-14">
         <div className="min-w-0">
-          <a href={a.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn btn-gold min-h-14 text-lg">{fill(t.app.visit, { app: a.name })}</a>
+          <a href={a.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn btn-hot min-h-14 text-lg">{fill(t.app.visit, { app: a.name })}</a>
           <h2 className="sr-only">{t.app.screenshots}</h2>
           <ul tabIndex={0} aria-label={t.app.screenshots} className="-mx-5 mt-8 flex snap-x gap-3 overflow-x-auto px-5 pb-3 md:mx-0 md:px-0">
             {a.screenshots.map((s, i) => (
               <li key={s} className="shrink-0 snap-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/img/${s}`} alt={fill(t.app.shot, { n: i + 1, app: a.name })} loading={i ? 'lazy' : 'eager'} decoding="async" className="h-[26rem] w-auto max-w-[85vw] rounded border-2 border-ink object-contain md:max-w-[40rem]" />
+                <img src={`/img/${s}`} alt={fill(t.app.shot, { n: i + 1, app: a.name })} loading={i ? 'lazy' : 'eager'} decoding="async" className="h-[26rem] w-auto max-w-[85vw] rounded-xl border border-line object-contain md:max-w-[40rem]" />
               </li>
             ))}
           </ul>
@@ -60,7 +59,7 @@ export default async function AppPage({ params }: P) {
           {ad && <div className="mt-10"><AdSpot ad={ad} t={t} /></div>}
         </div>
         <aside className="flex flex-col gap-9">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t-2 border-ink pt-5">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t border-line pt-5">
             <dt className="text-mute">{t.app.builder}</dt><dd className="font-semibold">{a.handle ? <Link className="link" href={`/builders/${a.handle}`}>{a.builder}</Link> : a.builder}</dd>
             {a.island && <><dt className="text-mute">{t.app.from}</dt><dd className="font-semibold">{a.island}</dd></>}
             <dt className="text-mute">{t.app.category}</dt><dd className="font-semibold"><Link className="link" href={`/ranking/${a.category}`}>{t.categories[a.category]}</Link></dd>
@@ -69,7 +68,7 @@ export default async function AppPage({ params }: P) {
           {Object.keys(a.socials).length > 0 && <Socials s={a.socials} />}
           {a.badges.length > 0 && (
             <section><h2 className="text-xl">{t.app.badges}</h2><ul className="mt-3 flex flex-wrap gap-4">
-              {a.badges.map((b) => <li key={b.kind} className="w-24 text-center text-sm font-semibold"><BadgeLid kind={b.kind} className="mx-auto size-20" /><span className="mt-1.5 block">{b.kind === 'island' ? b.label : t.badges.names[b.kind]}{b.kind === 'top-10' ? ` ${b.label}` : ''}</span></li>)}
+              {a.badges.map((b) => <li key={b.kind} className="w-24 text-center text-sm font-semibold"><BadgeKey kind={b.kind} className="mx-auto size-20" /><span className="mt-1.5 block">{b.kind === 'island' ? b.label : t.badges.names[b.kind]}{b.kind !== 'island' ? ` ${b.label}` : ''}</span></li>)}
             </ul></section>
           )}
           <section><h2 className="mb-3 text-xl">{t.app.share}</h2><Share url={link} text={`${a.name}: ${a.tagline}`} /></section>

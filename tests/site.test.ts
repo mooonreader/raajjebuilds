@@ -58,7 +58,7 @@ describe('voting on a phone', () => {
   });
   it('shows builders a clear message for their own app', async () => {
     const c = await as(owner), p = await open(c, `/apps/${slug}`);
-    await p.locator('.lid[aria-disabled=true]').tap({ force: true }); await says(p, 'This is your app, so you can’t vote for it.'); await c.close();
+    await p.locator('.vote[aria-disabled=true]').tap({ force: true }); await says(p, 'This is your app, so you can’t vote for it.'); await c.close();
   });
   it('explains when the connection drops', async () => {
     const c = await as(await user()), p = await open(c, `/apps/${slug}`); await p.waitForLoadState('networkidle'); await c.setOffline(true);
@@ -122,7 +122,7 @@ describe('submitting, approving and deleting', () => {
     const p = await open(c, '/admin'); await p.getByRole('button', { name: 'App of the month (1)' }).tap();
     expect(await p.getByRole('button', { name: /^Announce/ }).isDisabled()).toBe(true);
     for (const [l, n] of [['Creativity', 8], ['Idea', 9], ['Useful', 7], ['Well made', 6]]) await p.getByLabel(`${l} for Live App`).fill(String(n));
-    await p.getByRole('button', { name: 'Save scores' }).tap(); await says(p, 'Scores saved.'); await says(p, /87\.5 out of 100/);
+    await p.getByRole('button', { name: 'Save scores' }).tap(); await says(p, 'Scores saved.'); await says(p, /75 out of 100/);
     p.on('dialog', (d) => d.accept()); await p.getByRole('button', { name: 'Announce Live App' }).tap(); await says(p, 'Announced: Live App.');
     await p.goto(BASE); await p.reload(); await says(p, /App of the month, November 2026/);
     expect((await fetch(`${BASE}/embed/${slug}/month-winner`)).status).toBe(200); expect((await fetch(`${BASE}/share/badge/${slug}/month-winner`)).status).toBe(200);
@@ -173,5 +173,5 @@ describe('every page', () => {
     }
     await c.close();
   });
-  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Nothing here'); expect((await fetch(BASE + '/dv')).status).toBe(404); expect((await fetch(BASE + '/kon-app-eh')).status).toBe(404); });
+  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Not on our machine either'); expect((await fetch(BASE + '/dv')).status).toBe(404); expect((await fetch(BASE + '/kon-app-eh')).status).toBe(404); });
 });

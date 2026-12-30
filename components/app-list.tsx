@@ -15,9 +15,9 @@ export function AppList({ apps, ad }: { apps: Card[]; ad: Ad | null }) {
     <>
       <div className="wrap flex flex-wrap items-center justify-between gap-4 py-7">
         <h2 id="apps" className="text-3xl md:text-4xl">{t.home.apps}</h2>
-        <div className="flex gap-2">{[false, true].map((x) => <button key={String(x)} type="button" aria-pressed={fresh === x} onClick={() => setFresh(x)} className="min-h-11 rounded border-2 border-ink px-4 font-semibold aria-pressed:bg-ink aria-pressed:text-white">{x ? t.home.fresh : t.home.top}</button>)}</div>
+        <div className="flex gap-2">{[false, true].map((x) => <button key={String(x)} type="button" aria-pressed={fresh === x} onClick={() => setFresh(x)} className="tab">{x ? t.home.fresh : t.home.top}</button>)}</div>
       </div>
-      <ol className="border-t-2 border-ink">{list.map((a, i) => <Fragment key={a.id}><AppRow app={a} t={t} />{ad && i === Math.min(4, list.length - 1) && <li><AdSpot ad={ad} t={t} /></li>}</Fragment>)}</ol>
+      <ol className="border-t border-line">{list.map((a, i) => <Fragment key={a.id}><AppRow app={a} t={t} />{ad && i === Math.min(4, list.length - 1) && <li><AdSpot ad={ad} t={t} /></li>}</Fragment>)}</ol>
     </>
   );
 }

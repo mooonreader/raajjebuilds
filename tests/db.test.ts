@@ -97,14 +97,13 @@ describe('ranking and the app of the month', () => {
     for (const bad of [11, -1, 'x', '1e9']) expect((await act('score', ids.A, bad)).error, String(bad)).toBe('score');
     expect((await act('score', ids.D, 5)).error).toBe('not_found');
     for (const [x, n] of [['A', 2], ['B', 9], ['C', 5]] as [string, number][]) expect((await act('score', ids[x], n)).ok).toBe(true);
-    // A: 50 + 10. B: 25 + 45. C: 12.5 + 25.
-    expect((await board()).apps.map((x: { name: string; total: number }) => [x.name, x.total])).toEqual([['App B', 70], ['App A', 60], ['App C', 37.5]]);
+    expect((await board()).apps.map((x: { name: string; total: number }) => [x.name, x.total])).toEqual([['App B', 90], ['App C', 50], ['App A', 20]]);
     expect((await rpc(anon, 'site_state')).winner).toBeNull();
     expect(JSON.stringify(await rpc(anon, 'get_home'))).not.toMatch(/creativity|shortlist/);
     // Blocking a cheater and counting again keeps the scores.
     await rpc(a.c, 'admin_block', { p_user: vs[3].id, p_on: true, p_reason: 'fake account' });
     expect((await act('recount')).ok).toBe(true);
-    expect((await board()).apps.map((x: { name: string; votes: number; made: number }) => [x.name, x.votes, x.made])).toEqual([['App B', 2, 9], ['App A', 3, 2], ['App C', 1, 5]]);
+    expect((await board()).apps.map((x: { name: string; votes: number; made: number }) => [x.name, x.votes, x.made])).toEqual([['App B', 2, 9], ['App C', 1, 5], ['App A', 3, 2]]);
     expect((await act('announce', ids.A)).error).toBe('changed');
     expect((await act('announce', ids.B)).ok).toBe(true);
     for (const x of ['score', 'recount', 'announce']) expect((await act(x, ids.B, 1)).error).toBe('not_allowed');

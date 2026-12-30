@@ -74,7 +74,7 @@ export function Providers({ children, t, lang }: { children: ReactNode; t: Dict;
       {children}
       {asking && <SignIn vote={asking.vote} onClose={() => setAsking(null)} />}
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-5">
-        {msg && <p key={msg.n} className="toast rounded bg-ink px-5 py-3 font-semibold text-white shadow-[0_0_0_3px_var(--color-gold)]">{msg.text}</p>}
+        {msg && <p key={msg.n} className="toast rounded-lg bg-ink px-5 py-3 font-semibold text-white shadow-[0_0_0_2px_var(--color-paper)]">{msg.text}</p>}
       </div>
     </C.Provider>
   );
@@ -86,8 +86,7 @@ export function Modal({ children, onClose, label }: { children: ReactNode; onClo
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); }, []);
   return (
     <dialog ref={ref} aria-label={label} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="w-[min(28rem,calc(100vw-2rem))] rounded bg-white text-ink">
-      <div className="bands-sm" />
+      className="w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-paper text-ink">
       <div className="p-6">
         {children}
         <button type="button" className="link mt-4 min-h-11" onClick={() => ref.current?.close()}>{t.login.close}</button>
@@ -134,7 +133,7 @@ function SignIn({ vote, onClose }: { vote?: { id: string; name: string }; onClos
       {inApp ? (
         <>
           <p className="mt-3">{t.login.inAppBody}</p>
-          {isAndroid(ua) ? <a className="btn btn-gold mt-5 w-full" href={androidIntent(location.href)}>{t.login.open}</a> : <p className="mt-3">{t.login.inAppIos}</p>}
+          {isAndroid(ua) ? <a className="btn btn-hot mt-5 w-full" href={androidIntent(location.href)}>{t.login.open}</a> : <p className="mt-3">{t.login.inAppIos}</p>}
           <CopyButton text={location.href} label={t.login.copy} done={t.login.copied} className="btn btn-line mt-3 w-full" />
         </>
       ) : (

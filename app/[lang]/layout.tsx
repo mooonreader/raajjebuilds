@@ -16,7 +16,7 @@ const display = localFont({ src: '../../fonts/display.woff2', variable: '--f-dis
 const thaana = localFont({ src: '../../fonts/thaana.woff2', variable: '--f-thaana', weight: '100 900', preload: false });
 
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
-export const viewport: Viewport = { themeColor: '#17120e' };
+export const viewport: Viewport = { themeColor: '#dfe2e5' };
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const t = dict((await params).lang as Lang);
   return {
@@ -33,15 +33,14 @@ export default async function Layout({ children, params }: { children: ReactNode
   return (
     <html lang={lang} dir={dir(lang)} className={`${text.variable} ${display.variable} ${thaana.variable}`}>
       <body>
-        <a href="#main" className="sr-only z-50 bg-gold p-3 font-bold focus:not-sr-only focus:absolute">{t.nav.skip}</a>
+        <a href="#main" className="sr-only z-50 bg-hot p-3 font-bold focus:not-sr-only focus:absolute">{t.nav.skip}</a>
         <Providers t={t} lang={lang}>
           <Header />
           <main id="main" className="grow">{children}</main>
         </Providers>
-        <footer className="on-dark bg-ink text-white">
-          <div className="bands-sm" />
+        <footer className="on-dark bg-case text-white">
           <div className="wrap flex flex-col gap-6 py-10 md:flex-row md:items-center">
-            <Mark className="h-12 w-auto self-start" />
+            <Mark className="size-12 self-start" />
             <p className="max-w-md">{t.footer.line}</p>
             <nav aria-label={t.footer.terms} className="flex flex-wrap gap-x-6 md:ms-auto">
               {[['/about', t.nav.about], ['/rules', t.footer.rules], ['/privacy', t.footer.privacy], ['/terms', t.footer.terms], ['/contact', t.footer.contact], ...(ads_on ? [['/advertise', t.footer.ads]] : [])].map(([h, l]) => <Link key={h} href={h} className="flex min-h-11 items-center hover:underline">{l}</Link>)}

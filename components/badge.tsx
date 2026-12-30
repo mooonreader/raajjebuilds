@@ -1,24 +1,25 @@
 import type { BadgeKind } from '@/lib/types';
 
-/** Badges are lacquer lids seen from above. Colour order and centre say which one it is. */
-export const BADGE: Record<BadgeKind, { rings: string[]; ink: string; mark: string; mono: number }> = {
-  'month-winner': { rings: ['#ffc310', '#17120e', '#ffc310', '#00614a'], ink: '#ffffff', mark: '1', mono: 60 },
-  'top-10': { rings: ['#00614a', '#ffffff', '#00614a', '#17120e'], ink: '#ffc310', mark: '10', mono: 50 },
-  island: { rings: ['#00614a', '#ffc310', '#ffffff', '#00614a'], ink: '#ffffff', mark: '', mono: 40 },
+/** Badges are keys. Colour and what's printed on top say which one it is. */
+export const BADGE: Record<BadgeKind, { cap: string; side: string; top: string; ink: string; mark: string; mono: number }> = {
+  'month-winner': { cap: '#ff5b22', side: '#b83606', top: '#ff7341', ink: '#1b0b04', mark: '#1', mono: 62 },
+  'top-10': { cap: '#3d4248', side: '#1b1d20', top: '#4b5158', ink: '#ffffff', mark: '10', mono: 62 },
+  island: { cap: '#e9ebec', side: '#a9afb3', top: '#f7f7f4', ink: '#1d2024', mark: '', mono: 40 },
 };
-const R = [80, 71, 62, 54];
+/** The middle of the key's top, on the 160 grid. */
+export const MID = 71;
 export function badgeSvg(kind: BadgeKind) {
   const b = BADGE[kind];
-  // An island with its atoll around it, drawn as plain rings.
-  const isle = kind === 'island' ? '<circle cx="80" cy="80" r="17" fill="#ffc310"/>' + Array.from({ length: 9 }, (_, i) => `<circle cx="80" cy="42" r="${i % 3 ? 4 : 6}" fill="#fff" transform="rotate(${i * 40} 80 80)"/>`).join('') : '';
-  return { ...b, rings: b.rings.map((c, i) => `<circle cx="80" cy="80" r="${R[i]}" fill="${c}"/>`).join('') + isle };
+  // An island with its atoll around it.
+  const isle = kind === 'island' ? `<circle cx="80" cy="${MID}" r="13" fill="#ff5b22"/>` + Array.from({ length: 9 }, (_, i) => `<circle cx="80" cy="${MID - 32}" r="${i % 3 ? 4 : 6.5}" fill="#1d2024" transform="rotate(${i * 40} 80 ${MID})"/>`).join('') : '';
+  return { ...b, art: `<rect x="8" y="18" width="144" height="136" rx="30" fill="${b.side}"/><rect x="8" y="6" width="144" height="130" rx="30" fill="${b.cap}"/><rect x="20" y="13" width="120" height="106" rx="23" fill="${b.top}"/>` + isle };
 }
-export function BadgeLid({ kind, className = 'size-20' }: { kind: BadgeKind; className?: string }) {
+export function BadgeKey({ kind, className = 'size-20' }: { kind: BadgeKind; className?: string }) {
   const b = badgeSvg(kind);
   return (
     <svg viewBox="0 0 160 160" className={className} aria-hidden="true">
-      <g dangerouslySetInnerHTML={{ __html: b.rings }} />
-      <text x="78" y={80 + b.mono * 0.36} textAnchor="middle" fill={b.ink} style={{ font: `800 ${b.mono}px var(--font-display)`, letterSpacing: '-.04em' }}>{b.mark}</text>
+      <g dangerouslySetInnerHTML={{ __html: b.art }} />
+      <text x="80" y={MID - 5 + b.mono * 0.36} textAnchor="middle" fill={b.ink} style={{ font: `800 ${b.mono}px var(--font-display)`, letterSpacing: '-.02em' }}>{b.mark}</text>
     </svg>
   );
 }

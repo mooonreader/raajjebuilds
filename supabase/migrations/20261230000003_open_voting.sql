@@ -19,7 +19,7 @@ alter table public.apps add constraint approved_is_complete check (status <> 'ap
 create index on public.apps (vote_count desc) where status = 'approved';
 alter table public.settings drop column first_week, drop column new_year, drop column next_first50,
   add column ads_on boolean not null default false, add column first_month date not null default '2027-01-01',
-  add column vote_weight int not null default 50 check (vote_weight between 0 and 100);
+  add column vote_weight int not null default 0 check (vote_weight between 0 and 100);
 
 drop function private.week_start_ts(date), private.week_end_ts(date), private.week_of(timestamptz);
 
@@ -149,7 +149,7 @@ begin
 end $$;
 select cron.schedule('close-months', '*/5 * * * *', 'select private.close_months()');
 
--- Votes are worth vote_weight points (the most voted app gets all of them) and the team's scores are worth the rest.
+-- Votes choose the ten and the team's scores choose the winner. If vote_weight is ever raised, votes are worth that many points (the most voted app gets all of them) and the team's scores are worth the rest.
 create function private.month_board(p_month date) returns table (app_id uuid, name text, slug text, url text, votes int, creativity int, idea int, useful int, made int, live boolean, total numeric, rank int)
 language sql stable security definer set search_path = '' as $$
   select x.app_id, x.name, x.slug, x.url, x.votes, x.creativity, x.idea, x.useful, x.made, x.live, x.total, row_number() over (order by x.live desc, x.total desc nulls last, x.votes desc, x.r, x.app_id)::int from (

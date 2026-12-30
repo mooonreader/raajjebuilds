@@ -56,7 +56,7 @@ export function Admin() {
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
       <p className="num mt-2">{d.counts.users} {d.counts.users === 1 ? 'account' : 'accounts'}, {d.counts.votes} votes ({d.counts.votes_today} in 24 hours), {d.state.live_apps} live {d.state.live_apps === 1 ? 'app' : 'apps'}{d.counts.errors_today > 0 && <strong className="text-red">, {d.counts.errors_today} errors in 24 hours</strong>}</p>
-      <nav className="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="Admin sections">{tabs.map(([n, c]) => <button key={n} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className="min-h-11 shrink-0 rounded border-2 border-ink px-4 font-semibold aria-pressed:bg-ink aria-pressed:text-white">{n}{c !== null && ` (${c})`}</button>)}</nav>
+      <nav className="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="Admin sections">{tabs.map(([n, c]) => <button key={n} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className="tab">{n}{c !== null && ` (${c})`}</button>)}</nav>
       <div className="mt-6">
         {tab === 'To check' && (pending.length ? pending.map((a) => <Review key={a.id} a={a} run={run} onEdit={() => setEdit(a)} />) : <p>Nothing to check. New apps show up here.</p>)}
         {tab === 'All apps' && d.apps.map((a) => (
@@ -103,7 +103,7 @@ function MonthBoard({ m, run }: { m: Month; run: (f: string, p: Record<string, u
   return (
     <section className="mb-10">
       <h2 className="text-2xl">{name}</h2>
-      <p className="max-w-prose">{m.announced_at ? `Announced: ${m.winner}.` : m.apps.length ? 'Give each app four scores from 0 to 10 and save. Votes are half the result, your scores are the other half. Only you see this until you announce.' : 'No votes this month, so there is nothing to score.'}</p>
+      <p className="max-w-prose">{m.announced_at ? `Announced: ${m.winner}.` : m.apps.length ? 'Give each app four scores from 0 to 10 and save. Votes chose this list, your scores choose the winner. Only you see this until you announce.' : 'No votes this month, so there is nothing to score.'}</p>
       {m.apps.map((a) => (
         <form key={a.app_id} className="border-t border-line py-4" onSubmit={(e) => { e.preventDefault(); run('admin_month', { p_month: m.month, p_action: 'score', p_app: a.app_id, p_scores: Object.fromEntries(new FormData(e.currentTarget)) }, 'Scores saved.'); }}>
           <p><strong>{a.name}</strong>{!a.live && ' (hidden, can’t win)'}, <span className="num">{a.votes} {a.votes === 1 ? 'vote' : 'votes'}{a.total !== null && `, ${a.total} out of 100`}</span> <a className="link" href={a.url} target="_blank" rel="noopener noreferrer nofollow">Open app</a></p>
@@ -130,7 +130,7 @@ function Review({ a, run, onEdit }: { a: A; run: (f: string, p: Record<string, u
   const [why, setWhy] = useState('');
   const warn = linkWarnings(a.url), host = new URL(a.url).hostname;
   return (
-    <article className="mb-8 border-2 border-ink p-5">
+    <article className="mb-8 rounded-xl border border-line bg-white p-5">
       <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/img/${a.logo}`} alt="" className="size-20 rounded-[22%] border-2 border-ink object-cover" /><div className="min-w-0"><h2 className="text-2xl">{a.name}</h2><p>{a.tagline}</p></div></div>
@@ -145,7 +145,7 @@ function Review({ a, run, onEdit }: { a: A; run: (f: string, p: Record<string, u
         <p className="flex flex-wrap gap-x-5"><a className="link min-h-11" target="_blank" rel="noopener noreferrer" href={`https://transparencyreport.google.com/safe-browsing/search?url=${encodeURIComponent(host)}`}>Google safety check</a><a className="link min-h-11" target="_blank" rel="noopener noreferrer" href={`https://www.virustotal.com/gui/domain/${encodeURIComponent(host)}`}>VirusTotal check</a></p>
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-6 accent-green" checked={safe} onChange={(e) => setSafe(e.target.checked)} />I opened it. It works, it’s safe, and it matches the description.</label>
         <p className="mt-4 font-bold">2. Put it on the site</p>
-        <p className="mt-4 flex flex-wrap gap-3"><button className="btn bg-green text-white" disabled={!safe} onClick={() => run('admin_review', { p_id: a.id, p_action: 'approve' }, `${a.name} is live.`)}>Approve and go live</button><button className="btn btn-line" onClick={onEdit}>Edit first</button></p>
+        <p className="mt-4 flex flex-wrap gap-3"><button className="btn btn-green" disabled={!safe} onClick={() => run('admin_review', { p_id: a.id, p_action: 'approve' }, `${a.name} is live.`)}>Approve and go live</button><button className="btn btn-line" onClick={onEdit}>Edit first</button></p>
         <p className="mt-5 font-bold">Or send it back</p>
         <input className="field mt-1" value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} placeholder="What should they fix? They will see this." /><button className="btn btn-line mt-3" disabled={why.trim().length < 5} onClick={() => run('admin_review', { p_id: a.id, p_action: 'reject', p_reason: why }, 'Sent back.')}>Reject with this reason</button>
       </div>

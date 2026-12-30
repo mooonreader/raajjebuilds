@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AppList } from '@/components/app-list';
+import { Keyboard } from '@/components/keyboard';
 import { dict, type Lang } from '@/lib/i18n';
 import { getHome } from '@/lib/supabase-public';
 
@@ -10,25 +11,27 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const t = dict((await params).lang as Lang), { state, apps, ad } = await getHome();
   return (
     <>
-      <section className="on-dark bg-ink text-white">
-        <div className="wrap pb-12 pt-8 md:pb-16 md:pt-14">
-          <h1 className="max-w-4xl text-[3.1rem] leading-[.95] xs:text-6xl md:text-[5.75rem]">{t.tagline}</h1>
-          <p className="mt-5 max-w-lg text-lg text-white/85">{t.description}</p>
-          <Link href="/submit" className="btn btn-gold mt-8 min-h-14 text-xl">{t.nav.launch}</Link>
-          {state.winner && <p className="mt-6 text-lg">{t.home.winner.replace('{month}', month(state.winner.month))}: <Link href={`/apps/${state.winner.slug}`} className="link font-semibold">{state.winner.name}</Link> {t.home.winnerBy.replace('{builder}', state.winner.builder)}</p>}
-          {state.prize_open && <p className="mt-6">{t.home.prize} <Link href="/rules#month" className="link font-semibold">{t.home.prizeLink}</Link></p>}
+      <section className="bg-wash">
+        <div className="wrap grid items-center gap-10 pb-14 pt-6 md:pb-20 md:pt-10 lg:grid-cols-[1fr_1.15fr]">
+          <div>
+            <h1 className="text-[2.9rem] xs:text-6xl md:text-7xl">{t.tagline}</h1>
+            <p className="mt-5 max-w-lg text-lg">{t.home.intro}</p>
+            {state.winner && <p className="mt-5 text-lg">{t.home.winner.replace('{month}', month(state.winner.month))}: <Link href={`/apps/${state.winner.slug}`} className="link font-semibold">{state.winner.name}</Link> {t.home.winnerBy.replace('{builder}', state.winner.builder)}</p>}
+            {state.prize_open && <p className="mt-5 max-w-lg">{t.home.prize} <Link href="/rules#month" className="link font-semibold">{t.home.prizeLink}</Link></p>}
+          </div>
+          <Keyboard />
         </div>
       </section>
       <section aria-labelledby="apps">
         {apps.length ? <AppList apps={apps} ad={ad} /> : (
-          <div className="wrap py-14 md:py-20"><h2 id="apps" className="text-4xl md:text-6xl">{t.home.emptyTitle}</h2><p className="mt-4 max-w-xl text-lg">{t.home.emptyBody}</p></div>
+          <div className="wrap py-14 md:py-20"><h2 id="apps" className="text-4xl md:text-5xl">{t.home.emptyTitle}</h2><p className="mt-4 max-w-xl text-lg">{t.home.emptyBody}</p></div>
         )}
       </section>
       <section className="bg-wash py-14 md:py-20" aria-labelledby="how">
         <div className="wrap">
           <h2 id="how" className="text-3xl md:text-4xl">{t.home.how}</h2>
           <dl className="mt-6">
-            {t.home.steps.map(([a, b]) => <div key={a} className="grid gap-x-8 border-t-2 border-ink py-4 md:grid-cols-[1fr_2fr]"><dt className="display text-xl md:text-2xl">{a}</dt><dd className="text-lg">{b}</dd></div>)}
+            {t.home.steps.map(([a, b]) => <div key={a} className="grid gap-x-8 border-t border-mute/40 py-4 md:grid-cols-[1fr_2fr]"><dt className="display text-xl md:text-2xl">{a}</dt><dd className="text-lg">{b}</dd></div>)}
           </dl>
           <p className="mt-6"><Link className="link min-h-11 font-semibold" href="/rules">{t.footer.rules}</Link></p>
         </div>

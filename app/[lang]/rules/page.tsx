@@ -16,8 +16,8 @@ export default function Rules() {
       <ul>
         <li>When a month ends (midnight, Maldives time), the ten apps that got the most new votes that month go on a shortlist. January also counts votes from before launch day.</li>
         <li>The RaajjeBuilds team scores each of them out of 10 for creativity, the idea, how useful it is, and how well it’s made.</li>
-        <li>Votes are worth half of the result and our scores are the other half. The app with the most votes gets the full vote half, and the rest get their share of it.</li>
-        <li>A tie goes to the app with more votes, then to the one that got there first.</li>
+        <li>Votes decide who gets on the shortlist. Our scores then decide the winner.</li>
+        <li>A tie goes to the app with more votes that month, then to the one that got there first.</li>
         <li>We remove fake votes first, then announce the winner here. An app can win once, so others get a turn.</li>
         <li>If someone on our team built an app, they don’t score it.</li>
       </ul>
