@@ -10,7 +10,7 @@ export function Header() {
   const path = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => { menu.current?.removeAttribute('open'); }, [path]);
-  const links = [['/', t.nav.home], ['/ranking', t.nav.ranking], ['/about', t.nav.about], ...(me?.admin ? [['/admin', t.nav.admin]] : [])];
+  const links = [['/', t.nav.home], ['/ranking', t.nav.ranking], ['/atolls', t.nav.map], ['/about', t.nav.about], ...(me?.admin ? [['/admin', t.nav.admin]] : [])];
   const items = links.map(([href, label]) => (
     <Link key={href} href={href} aria-current={path === href ? 'page' : undefined} className="flex min-h-11 items-center font-semibold underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-hot aria-[current=page]:decoration-4">{label}</Link>
   ));

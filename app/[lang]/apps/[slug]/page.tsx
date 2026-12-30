@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { atollOf } from '@/lib/atolls';
 import { AdSpot } from '@/components/ad';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function AppPage({ params }: P) {
   const { slug, lang: l } = await params, lang = l as Lang, t = dict(lang), [a, ad] = await Promise.all([getApp(slug), getAd('app')]);
   if (!a) notFound();
-  const link = `${SITE_URL}/apps/${a.slug}`;
+  const atoll = atollOf(a.island), link = `${SITE_URL}/apps/${a.slug}`;
   return (
     <article>
       <header className="bg-wash">
@@ -61,7 +62,7 @@ export default async function AppPage({ params }: P) {
         <aside className="flex flex-col gap-9">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t border-line pt-5">
             <dt className="text-mute">{t.app.builder}</dt><dd className="font-semibold">{a.handle ? <Link className="link" href={`/builders/${a.handle}`}>{a.builder}</Link> : a.builder}</dd>
-            {a.island && <><dt className="text-mute">{t.app.from}</dt><dd className="font-semibold">{a.island}</dd></>}
+            {a.island && <><dt className="text-mute">{t.app.from}</dt><dd className="font-semibold">{atoll ? <Link className="link" href={`/atolls/${atoll.slug}`}>{a.island}</Link> : a.island}</dd></>}
             <dt className="text-mute">{t.app.category}</dt><dd className="font-semibold"><Link className="link" href={`/ranking/${a.category}`}>{t.categories[a.category]}</Link></dd>
             <dt className="text-mute">{t.app.launched}</dt><dd className="font-semibold">{date(a.live_since, lang)}</dd>
           </dl>

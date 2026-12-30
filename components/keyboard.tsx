@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSite } from './providers';
 
 /** The first letters of the board, as they sit on a phonetic Thaana keyboard. Type on a real keyboard and these go down too. */
-const ROWS: [string, string, string?][] = [['escape', 'o'], ['r', '', 'ރ'], ['s', '', 'ސ'], ['t', '', 'ތ'], ['n', '', 'ނ'], ['tab', 'g x3'], ['b', '', 'ބ'], ['d', '', 'ދ'], ['m', 'x3', 'މ'], ['shift', 'g x4'], ['k', '', 'ކ'], ['l', '', 'ލ'], ['h', '', 'ހ'], ['control', 'g'], ['space', 'o x6'], ['any', '']];
+const ROWS: [string, string, string?][] = [['escape', 'o'], ['r', '', 'ރ'], ['s', '', 'ސ'], ['t', '', 'ޓ'], ['n', '', 'ނ'], ['tab', 'g x3'], ['b', '', 'ބ'], ['d', '', 'ޑ'], ['m', 'x3', 'މ'], ['shift', 'g x4'], ['k', '', 'ކ'], ['a', '', 'އ'], ['p', '', 'ޕ'], ['control', 'g'], ['space', 'o x6'], ['any', '']];
 const NAMES: Record<string, string> = { escape: 'esc', control: 'ctrl', any: 'any key' };
 
 export function Keyboard() {

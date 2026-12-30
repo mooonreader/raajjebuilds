@@ -1,7 +1,7 @@
 export const en = {
   tagline: 'See what Raajje is building.',
   description: 'Apps and websites made by Maldivians, all in one place. Try them, and vote for the ones you like.',
-  nav: { home: 'Home', ranking: 'All apps', about: 'About', launch: 'Add your app', signIn: 'Sign in', account: 'My account', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
+  nav: { home: 'Home', ranking: 'All apps', about: 'About', map: 'Map', launch: 'Add your app', signIn: 'Sign in', account: 'My account', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
   footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team. Works on our machine.' },
   home: {
     intro: 'Apps and websites by Maldivians, in one place. Beats scrolling up through fourteen Viber groups.',
@@ -26,6 +26,12 @@ export const en = {
     inAppIos: 'Tap the ••• or share button, then choose “Open in browser”. Or copy the link and paste it into Safari.', open: 'Open in browser', copy: 'Copy link', copied: 'Link copied',
   },
   app: { visit: 'Visit {app}', why: 'Why I built this', builder: 'Built by', from: 'From', category: 'Category', launched: 'Here since', share: 'Share', report: 'Report this app', screenshots: 'Screenshots', rank: 'on the list', badges: 'Badges', shot: 'Screenshot {n} of {app}', copyLink: 'Copy link' },
+  atolls: {
+    title: 'Which atoll is building?', body: 'Every app lights up the atoll it came from. If yours is dark, somebody there is still “almost done”.',
+    one: '{atoll} built 1 app.', many: '{atoll} built {n} apps.', none: '{atoll}: 0 apps. So far.',
+    share: 'Tell your island group. Then tell the island next door.', empty: 'Somebody there has a half-finished app. Finish it and light up the first key.',
+    tell: 'Show off {atoll}', all: 'See the whole map', list: 'See every atoll', app: 'app', apps: 'apps',
+  },
   ads: {
     label: 'Ad', title: 'Place an ad', body: 'One small ad per page, always marked as an ad. It never changes votes or the order of the apps.', beta: 'Beta: only admins can see this page.',
     spot: 'Where should it go?', list: 'In the app list', listHint: 'After the fifth app, on the home page', app: 'On app pages', appHint: 'Under the app’s story',
@@ -43,7 +49,7 @@ export const en = {
     title: 'Add your app', body: 'About 3 minutes. Your answers save on this phone as you go. The team checks each app before it goes live.', signIn: 'Sign in to start. Your draft stays here.',
     name: 'App name', url: 'Link', urlHint: 'Where people can open or download it', tagline: 'What is it, in one line?', story: 'Why I built this', storyHint: 'What was the problem? Who is it for? Write it like you’d tell a friend.', category: 'Category', choose: 'Choose one',
     logo: 'Logo', logoHint: 'Square works best', shots: 'Screenshots', shotsHint: '1 to 5 pictures', add: 'Add', change: 'Change', remove: 'Remove', uploading: 'Uploading…', retry: 'Try again',
-    builder: 'Your name or team name', builderHint: 'Shown on the site', island: 'Your island (optional)', islandHint: 'Such as “HDh. Kulhudhuffushi”. You get an island badge.', social: 'Social links (optional)',
+    builder: 'Your name or team name', builderHint: 'Shown on the site', island: 'Your island (optional)', islandHint: 'Such as “HDh. Kulhudhuffushi”. You get an island badge, and your atoll lights up on the map.', social: 'Social links (optional)',
     permission: 'I built this or have permission to post it.', send: 'Send for review', sending: 'Sending…', saved: 'Draft saved', clear: 'Clear draft',
     doneTitle: 'Got it. Thank you.', doneBody: 'We’ll open your link and check the details. You can follow it in your account.', toAccount: 'Go to my account',
     need: { name: 'Add your app’s name (2 to 50 letters).', url: 'Add a full link that starts with https://', tagline: 'Add one line, 5 to 80 letters.', story: 'Tell us a little more, at least 20 letters.', category: 'Choose a category.', logo: 'Add a logo.', shots: 'Add at least one screenshot.', builder: 'Add the name to show.', permission: 'Tick the box to continue.' } as Record<string, string>,

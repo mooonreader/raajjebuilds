@@ -164,7 +164,7 @@ describe('submitting, approving and deleting', () => {
 describe('every page', () => {
   it('fits a small phone, has one main heading, no errors, and names every control', async () => {
     const c = await as(null); await q(`select private.sync_public($1)`, [app]);
-    for (const path of ['/', '/ranking', '/ranking/tools', `/apps/${slug}`, '/builders/test-builder', '/submit', '/account', '/about', '/rules', '/privacy', '/terms', '/contact']) {
+    for (const path of ['/', '/ranking', '/atolls', '/atolls/hdh', '/ranking/tools', `/apps/${slug}`, '/builders/test-builder', '/submit', '/account', '/about', '/rules', '/privacy', '/terms', '/contact']) {
       const p = await c.newPage(); const errs: string[] = []; p.on('pageerror', (e) => errs.push(String(e)));
       await p.setViewportSize({ width: 340, height: 700 }); const r = await p.goto(BASE + path, { waitUntil: 'networkidle' }); expect(r!.status(), path).toBe(200);
       const x = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('h1').length, title: document.title,
@@ -173,5 +173,12 @@ describe('every page', () => {
     }
     await c.close();
   });
+  it('lights up an atoll when an app comes from there, with its own share picture', async () => {
+    await q(`update apps set island = 'HDh. Kulhudhuffushi' where id = $1`, [app]);
+    const c = await as(null), p = await open(c, '/atolls/hdh'); for (let i = 0; i < 20 && !(await p.getByText('Haa Dhaalu built 1 app.').count()); i++) { await p.waitForTimeout(2000); await p.reload(); }
+    await says(p, 'Haa Dhaalu built 1 app.'); await says(p, 'Live App');
+    expect((await fetch(`${BASE}/atolls/nope`)).status).toBe(404); expect((await fetch(`${BASE}/share/atoll/nope`)).status).toBe(404);
+    const r = await fetch(`${BASE}/share/atoll/hdh`); expect(r.headers.get('content-type')).toBe('image/jpeg'); await c.close();
+  }, 60000);
   it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Not on our machine either'); expect((await fetch(BASE + '/dv')).status).toBe(404); expect((await fetch(BASE + '/kon-app-eh')).status).toBe(404); });
 });

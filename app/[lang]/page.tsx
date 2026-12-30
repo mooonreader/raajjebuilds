@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { AppList } from '@/components/app-list';
+import { AtollMap, Heat } from '@/components/atoll-map';
+import { byAtoll } from '@/lib/atolls';
 import { Keyboard } from '@/components/keyboard';
 import { dict, type Lang } from '@/lib/i18n';
 import { getHome } from '@/lib/supabase-public';
@@ -9,6 +11,7 @@ const month = (d: string) => new Intl.DateTimeFormat('en-GB', { month: 'long', y
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const t = dict((await params).lang as Lang), { state, apps, ad } = await getHome();
+  const counts = Object.fromEntries(Object.entries(byAtoll(apps)).map(([k, v]) => [k, v.length]));
   return (
     <>
       <section className="bg-wash">
@@ -26,6 +29,14 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         {apps.length ? <AppList apps={apps} ad={ad} /> : (
           <div className="wrap py-14 md:py-20"><h2 id="apps" className="text-4xl md:text-5xl">{t.home.emptyTitle}</h2><p className="mt-4 max-w-xl text-lg">{t.home.emptyBody}</p></div>
         )}
+      </section>
+      <section className="on-dark bg-case text-white" aria-labelledby="map">
+        <div className="wrap py-14 md:py-20">
+          <h2 id="map" className="text-4xl md:text-5xl">{t.atolls.title}</h2>
+          <p className="mt-4 max-w-xl text-lg">{t.atolls.body}</p>
+          <div className="mt-8"><AtollMap counts={counts} /></div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4"><Heat /><Link href="/atolls" className="link min-h-11 content-center font-semibold">{t.atolls.list}</Link></div>
+        </div>
       </section>
       <section className="bg-wash py-14 md:py-20" aria-labelledby="how">
         <div className="wrap">
