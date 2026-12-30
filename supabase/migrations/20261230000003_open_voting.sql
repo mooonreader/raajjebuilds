@@ -18,7 +18,7 @@ alter table public.apps drop column launch_week, drop column first50_no, drop co
 alter table public.apps add constraint approved_is_complete check (status <> 'approved' or (slug is not null and approved_at is not null));
 create index on public.apps (vote_count desc) where status = 'approved';
 alter table public.settings drop column first_week, drop column new_year, drop column next_first50,
-  add column first_month date not null default '2027-01-01',
+  add column ads_on boolean not null default false, add column first_month date not null default '2027-01-01',
   add column vote_weight int not null default 50 check (vote_weight between 0 and 100);
 
 drop function private.week_start_ts(date), private.week_end_ts(date), private.week_of(timestamptz);
@@ -159,6 +159,70 @@ language sql stable security definer set search_path = '' as $$
       from public.shortlist l join public.apps a on a.id = l.app_id where l.month = p_month) y) x
 $$;
 
+------------------------------------------------------------------ ads (beta: nothing shows, and only admins can open the form, until settings.ads_on is true)
+create table public.ads (
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users(id) on delete cascade,
+  spot text not null check (spot in ('list', 'app')), business text not null check (char_length(business) between 2 and 40),
+  line text not null check (char_length(line) between 5 and 80), url text not null check (private.valid_url(url)), logo text not null,
+  start_on date not null, weeks int not null check (weeks between 1 and 12),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'stopped')), note text, created_at timestamptz not null default now()
+);
+create index on public.ads (owner_id); create index on public.ads (spot) where status = 'approved';
+alter table public.ads enable row level security; revoke all on public.ads from anon, authenticated;
+
+create function private.ad_running(d public.ads) returns boolean
+language sql stable set search_path = '' as $$
+  select d.status = 'approved' and clock_timestamp() >= d.start_on::timestamp at time zone 'Indian/Maldives'
+    and clock_timestamp() < (d.start_on + d.weeks * 7)::timestamp at time zone 'Indian/Maldives' $$;
+
+-- One ad per spot. When several are running they take turns, an hour each.
+create function public.get_ad(p_spot text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('business', d.business, 'line', d.line, 'url', d.url, 'logo', d.logo) from public.ads d
+  where (select ads_on from public.settings) and d.spot = p_spot and private.ad_running(d) and not private.is_blocked(d.owner_id)
+  order by md5(d.id::text || date_trunc('hour', now())::text) limit 1
+$$;
+
+create function public.submit_ad(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if not private.is_admin() and not (select ads_on from public.settings) then return jsonb_build_object('ok', false, 'error', 'closed'); end if;
+  if private.is_blocked(uid) then return jsonb_build_object('ok', false, 'error', 'blocked'); end if;
+  if not private.allow(uid, 'ad', 10, interval '1 day') then return jsonb_build_object('ok', false, 'error', 'slow_down'); end if;
+  if not coalesce(private.valid_image(p->>'logo', uid), false) then return jsonb_build_object('ok', false, 'error', 'images'); end if;
+  begin
+    if (p->>'start_on')::date < (now() at time zone 'Indian/Maldives')::date then return jsonb_build_object('ok', false, 'error', 'invalid'); end if;
+    insert into public.ads (owner_id, spot, business, line, url, logo, start_on, weeks) values (uid, p->>'spot', private.clean_text(p->>'business'),
+      private.clean_text(p->>'line'), btrim(p->>'url'), p->>'logo', (p->>'start_on')::date, (p->>'weeks')::int);
+  exception when check_violation or not_null_violation or data_exception then return jsonb_build_object('ok', false, 'error', 'invalid'); end;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create function public.admin_ad(p_id uuid, p_action text, p_start date default null, p_weeks int default null, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare s text := case p_action when 'approve' then 'approved' when 'reject' then 'rejected' when 'stop' then 'stopped' end; b text;
+begin
+  perform private.require_admin();
+  if s is null then return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
+  begin
+    update public.ads set status = s, start_on = coalesce(p_start, start_on), weeks = coalesce(p_weeks, weeks), note = private.clean_text(p_note)
+      where id = p_id and case when s = 'rejected' then status = 'pending' when s = 'stopped' then status = 'approved' else true end returning business into b;
+  exception when check_violation then return jsonb_build_object('ok', false, 'error', 'invalid'); end;
+  if b is null then return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
+  perform private.log('ad-' || p_action, b, jsonb_build_object('ad', p_id));
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.image_access(p_path text) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when exists (select 1 from public.apps a where (a.logo = p_path or p_path = any(a.screenshots)) and private.is_live(a)) then 'public'
+    when (select ads_on from public.settings) and exists (select 1 from public.ads d where d.logo = p_path and private.ad_running(d)) then 'public'
+    when auth.uid() is not null and (split_part(p_path, '/', 1) = auth.uid()::text or private.is_admin()) then 'private' end
+$$;
+
 ------------------------------------------------------------------ public reading
 create or replace function private.badge_list(aid uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -180,13 +244,13 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('submissions_open', s.submissions_open, 'prize_open', private.this_month() <= s.first_month,
     'winner', (select jsonb_build_object('month', m.month, 'name', a.name, 'slug', a.slug, 'builder', a.builder_name)
       from public.months m join public.apps a on a.id = m.winner_id where private.is_live(a) order by m.month desc limit 1),
-    'live_apps', (select count(*) from public.apps a where private.is_live(a)))
+    'ads_on', s.ads_on, 'live_apps', (select count(*) from public.apps a where private.is_live(a)))
   from public.settings s
 $$;
 
 create or replace function public.get_home() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('state', public.site_state(), 'apps', public.get_ranking(null))
+  select jsonb_build_object('state', public.site_state(), 'apps', public.get_ranking(null), 'ad', public.get_ad('list'))
 $$;
 
 create or replace function public.get_ranking(p_category text default null) returns jsonb
@@ -250,6 +314,8 @@ begin
     'months', coalesce((select jsonb_agg(jsonb_build_object('month', m.month, 'announced_at', m.announced_at, 'winner', m.winner_name,
         'apps', coalesce((select jsonb_agg(to_jsonb(b) order by b.rank) from private.month_board(m.month) b), '[]')) order by m.month desc)
       from public.months m), '[]'),
+    'ads', coalesce((select jsonb_agg(to_jsonb(d) - 'owner_id' || jsonb_build_object('email', u.email, 'running', private.ad_running(d)) order by d.created_at desc)
+      from public.ads d join auth.users u on u.id = d.owner_id), '[]'),
     'counts', jsonb_build_object('users', (select count(*) from auth.users), 'votes', (select count(*) from public.votes),
       'votes_today', (select count(*) from public.votes where created_at > now() - interval '24 hours'),
       'errors_today', (select count(*) from public.error_log where at > now() - interval '24 hours')));
@@ -298,12 +364,12 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create function public.admin_settings(p_open boolean) returns jsonb
+create function public.admin_settings(p_open boolean default null, p_ads boolean default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_admin();
-  update public.settings set submissions_open = p_open where id;
-  perform private.log('settings', null, jsonb_build_object('open', p_open));
+  update public.settings set submissions_open = coalesce(p_open, submissions_open), ads_on = coalesce(p_ads, ads_on) where id;
+  perform private.log('settings', null, jsonb_build_object('open', p_open, 'ads', p_ads));
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -358,7 +424,10 @@ language sql stable security definer set search_path = '' as $$
 
 ------------------------------------------------------------------ who may call what
 revoke execute on all functions in schema private from public, anon, authenticated;
-revoke execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean), public.admin_month(date, text, uuid, jsonb) from public, anon;
-grant execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean), public.admin_month(date, text, uuid, jsonb) to authenticated;
+revoke execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean, boolean), public.admin_month(date, text, uuid, jsonb),
+  public.submit_ad(jsonb), public.admin_ad(uuid, text, date, int, text) from public, anon;
+grant execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean, boolean), public.admin_month(date, text, uuid, jsonb),
+  public.submit_ad(jsonb), public.admin_ad(uuid, text, date, int, text) to authenticated;
+grant execute on function public.get_ad(text) to anon, authenticated;
 -- Kon App Eh comes back later. Its form stays shut until then.
 revoke execute on function public.nominate(text, text, text, boolean) from public, anon, authenticated;

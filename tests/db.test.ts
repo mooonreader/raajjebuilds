@@ -118,6 +118,24 @@ describe('ranking and the app of the month', () => {
   });
 });
 
+describe('ads', () => {
+  it('stay closed and invisible until they are switched on, then show only approved ones that are running', async () => {
+    const a = await admin(), v = await user(), today = (await q(`select (now() at time zone 'Indian/Maldives')::date::text d`))[0].d;
+    const ad = (u: { id: string }, o = {}) => ({ p: { spot: 'list', business: 'Test Shop', line: 'We sell test things', url: 'https://example.com', logo: `${u.id}/${crypto.randomUUID()}.webp`, start_on: today, weeks: '2', ...o } });
+    expect((await rpc(v.c, 'submit_ad', ad(v))).error).toBe('closed'); await expect(rpc(anon, 'submit_ad', ad(v))).rejects.toMatchObject({ code: '42501' });
+    expect((await rpc(a.c, 'submit_ad', ad(a))).ok).toBe(true);
+    const id = (await q('select id from ads'))[0].id, logo = (await q('select logo from ads'))[0].logo; expect((await rpc(a.c, 'admin_ad', { p_id: id, p_action: 'approve' })).ok).toBe(true);
+    expect(await rpc(anon, 'get_ad', { p_spot: 'list' })).toBeNull(); expect(await rpc(anon, 'image_access', { p_path: logo })).toBeNull();
+    expect((await rpc(a.c, 'admin_settings', { p_ads: true })).ok).toBe(true); expect((await q('select submissions_open o from settings'))[0].o).toBe(true);
+    expect((await rpc(anon, 'get_home')).ad).toEqual({ business: 'Test Shop', line: 'We sell test things', url: 'https://example.com', logo }); expect(await rpc(anon, 'image_access', { p_path: logo })).toBe('public');
+    expect(await rpc(anon, 'get_ad', { p_spot: 'app' })).toBeNull();
+    for (const o of [{ url: 'javascript:alert(1)' }, { weeks: 'x' }, { weeks: '99' }, { start_on: '2020-01-01' }, { spot: 'top' }, { line: '' }]) expect((await rpc(v.c, 'submit_ad', ad(v, o))).error, JSON.stringify(o)).toBe('invalid');
+    expect((await rpc(v.c, 'submit_ad', ad(a))).error).toBe('images'); expect((await rpc(v.c, 'submit_ad', ad(v))).ok).toBe(true);
+    await q(`update ads set start_on = start_on - 14 where id = $1`, [id]); expect(await rpc(anon, 'get_ad', { p_spot: 'list' })).toBeNull();
+    await q(`update ads set start_on = $2 where id = $1`, [id, today]); await rpc(a.c, 'admin_ad', { p_id: id, p_action: 'stop' }); expect(await rpc(anon, 'get_ad', { p_spot: 'list' })).toBeNull();
+  });
+});
+
 describe('privacy and permissions', () => {
   it('keeps every table shut to browsers, with row-level security on all of them', async () => {
     const v = await user();
@@ -142,7 +160,7 @@ describe('privacy and permissions', () => {
     const v = await user(); const z = crypto.randomUUID();
     const calls: [string, object][] = [['admin_overview', {}], ['admin_review', { p_id: z, p_action: 'approve' }], ['admin_edit_app', { p_id: z, p: {} }],
       ['admin_block', { p_user: z, p_on: true }], ['admin_votes', { p_app: z }], ['admin_resolve', { p_kind: 'flag', p_id: 1 }],
-      ['admin_settings', { p_open: true }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
+      ['admin_settings', { p_open: true }], ['admin_ad', { p_id: z, p_action: 'approve' }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
     for (const [f, a] of calls) for (const c of [anon, v.c]) await expect(rpc(c, f, a), f).rejects.toMatchObject({ code: '42501' });
   });
   it('never shows emails or private choices in public answers', async () => {

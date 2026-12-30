@@ -7,7 +7,7 @@ export const revalidate = 30;
 const month = (d: string) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d));
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
-  const t = dict((await params).lang as Lang), { state, apps } = await getHome();
+  const t = dict((await params).lang as Lang), { state, apps, ad } = await getHome();
   return (
     <>
       <section className="on-dark bg-ink text-white">
@@ -20,7 +20,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </div>
       </section>
       <section aria-labelledby="apps">
-        {apps.length ? <AppList apps={apps} /> : (
+        {apps.length ? <AppList apps={apps} ad={ad} /> : (
           <div className="wrap py-14 md:py-20"><h2 id="apps" className="text-4xl md:text-6xl">{t.home.emptyTitle}</h2><p className="mt-4 max-w-xl text-lg">{t.home.emptyBody}</p></div>
         )}
       </section>

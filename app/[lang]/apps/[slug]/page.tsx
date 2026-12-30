@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AdSpot } from '@/components/ad';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/components/app-row';
@@ -8,7 +9,7 @@ import { Socials } from '@/components/socials';
 import { VoteButton } from '@/components/vote-button';
 import { SITE_URL } from '@/lib/env';
 import { date, dict, fill, type Lang } from '@/lib/i18n';
-import { getApp } from '@/lib/supabase-public';
+import { getAd, getApp } from '@/lib/supabase-public';
 
 export const revalidate = 30;
 export const generateStaticParams = () => [];
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 }
 
 export default async function AppPage({ params }: P) {
-  const { slug, lang: l } = await params, lang = l as Lang, t = dict(lang), a = await getApp(slug);
+  const { slug, lang: l } = await params, lang = l as Lang, t = dict(lang), [a, ad] = await Promise.all([getApp(slug), getAd('app')]);
   if (!a) notFound();
   const link = `${SITE_URL}/apps/${a.slug}`;
   return (
@@ -56,6 +57,7 @@ export default async function AppPage({ params }: P) {
           </ul>
           <h2 className="mt-12 text-3xl md:text-4xl">{t.app.why}</h2>
           <div className="mt-4 max-w-[42rem] whitespace-pre-line text-lg" dir="auto">{a.story}</div>
+          {ad && <div className="mt-10"><AdSpot ad={ad} t={t} /></div>}
         </div>
         <aside className="flex flex-col gap-9">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t-2 border-ink pt-5">

@@ -1,12 +1,14 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { call, type Result } from '@/lib/supabase-browser';
-import { CATEGORIES, type State } from '@/lib/types';
+import { AdSpot } from './ad';
+import { CATEGORIES, type Ad, type State } from '@/lib/types';
 import { Modal, useSite } from './providers';
 
 type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; talent: boolean; owner_blocked: boolean };
 type Row = { id: number; app_id: string; app: string; slug: string; created_at: string };
-type Data = { state: State; apps: A[]; reports: (Row & { reason: string; details: string | null })[]; flags: (Row & { kind: string; detail: string })[]; blocked: { user_id: string; email: string; reason: string | null }[]; months: Month[]; counts: Record<string, number> };
+type Data = { state: State; apps: A[]; reports: (Row & { reason: string; details: string | null })[]; flags: (Row & { kind: string; detail: string })[]; blocked: { user_id: string; email: string; reason: string | null }[]; months: Month[]; ads: AdRow[]; counts: Record<string, number> };
+type AdRow = Ad & { id: string; email: string; spot: string; start_on: string; weeks: number; status: string; running: boolean };
 type Month = { month: string; announced_at: string | null; winner: string | null; apps: ({ app_id: string; name: string; slug: string; url: string; votes: number; live: boolean; total: number | null; rank: number } & Record<Score, number | null>)[] };
 type Score = 'creativity' | 'idea' | 'useful' | 'made';
 const SCORES: [Score, string][] = [['creativity', 'Creativity'], ['idea', 'Idea'], ['useful', 'Useful'], ['made', 'Well made']];
@@ -28,7 +30,7 @@ function linkWarnings(url: string) {
 }
 
 export function Admin() {
-  const { toast } = useSite();
+  const { t, toast } = useSite();
   const [d, setD] = useState<Data | null>(null);
   const [fail, setFail] = useState(false);
   const [tab, setTab] = useState('To check');
@@ -49,7 +51,7 @@ export function Admin() {
   if (fail) return <div className="wrap py-16"><p>Couldn’t load.</p><button className="btn btn-ink mt-4" onClick={load}>Try again</button></div>;
   if (!d) return <p className="wrap py-16" role="status">Loading…</p>;
   const pending = d.apps.filter((a) => a.status === 'pending');
-  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Settings', null], ['Export', null]];
+  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Ads (beta)', d.ads.filter((x) => x.status === 'pending').length], ['Settings', null], ['Export', null]];
   return (
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
@@ -74,6 +76,12 @@ export function Admin() {
         {tab === 'Reports' && (d.reports.length ? d.reports.map((r) => <Item key={r.id} title={`${r.app}: ${r.reason}`} body={r.details} at={r.created_at}><a className="link min-h-11" href={`/apps/${r.slug}`}>View app</a><button className="link min-h-11" onClick={() => run('admin_review', { p_id: r.app_id, p_action: 'hide' }, 'Hidden.')}>Hide app</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'report', p_id: r.id }, 'Done.')}>Mark as dealt with</button></Item>) : <p>No open reports.</p>)}
         {tab === 'Suspicious votes' && (d.flags.length ? d.flags.map((f) => <Item key={f.id} title={`${f.app}: ${f.kind === 'spike' ? 'sudden jump' : 'many new accounts'}`} body={`${f.detail}. This can be normal after a popular video. Look at the votes before acting.`} at={f.created_at}><button className="link min-h-11" onClick={() => openVoters(f.app_id, f.app)}>See votes</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'flag', p_id: f.id }, 'Done.')}>Looks fine</button></Item>) : <p>Nothing suspicious.</p>)}
         {tab === 'App of the month' && (d.months.length ? d.months.map((m) => <MonthBoard key={m.month} m={m} run={run} />) : <p>When a month ends, its ten most voted apps show up here for you to score.</p>)}
+        {tab === 'Ads (beta)' && <>
+          <p className="max-w-prose">{d.state.ads_on ? 'Ads are on. Visitors can see them and send new ones.' : 'Ads are off. Visitors see nothing about them. You can try the form and approve a test here.'}</p>
+          <p className="mt-4 flex flex-wrap gap-3"><a className="btn btn-line" href="/advertise">Open the ad form</a><button type="button" className="btn btn-line" onClick={() => { if (d.state.ads_on || window.confirm('Turn ads on for everyone? The free Vercel plan doesn’t allow ads, so move to Vercel Pro (about $20 a month) first.')) run('admin_settings', { p_ads: !d.state.ads_on }, d.state.ads_on ? 'Ads are off.' : 'Ads are on.'); }}>{d.state.ads_on ? 'Turn ads off' : 'Turn ads on'}</button></p>
+          {d.ads.map((x) => <div key={x.id} className="mt-8"><AdSpot ad={x} t={t} /><p className="mt-2">{x.email}. {x.spot === 'list' ? 'App list' : 'App pages'}, {x.weeks} {x.weeks === 1 ? 'week' : 'weeks'} from {x.start_on}. <strong>{x.running ? 'running' : x.status}</strong></p>
+            <p className="flex gap-x-5 font-semibold">{x.status !== 'approved' && <button className="link min-h-11" onClick={() => run('admin_ad', { p_id: x.id, p_action: 'approve' }, 'Approved.')}>Approve</button>}{x.status === 'pending' && <button className="link min-h-11" onClick={() => run('admin_ad', { p_id: x.id, p_action: 'reject' }, 'Rejected.')}>Reject</button>}{x.status === 'approved' && <button className="link min-h-11" onClick={() => run('admin_ad', { p_id: x.id, p_action: 'stop' }, 'Stopped.')}>Stop</button>}</p></div>)}
+        </>}
         {tab === 'Blocked' && (d.blocked.length ? d.blocked.map((b) => <Item key={b.user_id} title={b.email} body={b.reason}><button className="link min-h-11" onClick={() => run('admin_block', { p_user: b.user_id, p_on: false }, 'Unblocked.')}>Unblock</button></Item>) : <p>Nobody is blocked.</p>)}
         {tab === 'Settings' && (
           <form className="flex max-w-md flex-col gap-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run('admin_settings', { p_open: f.get('open') === 'on' }, 'Saved.'); }}>

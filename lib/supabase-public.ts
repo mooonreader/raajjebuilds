@@ -1,7 +1,7 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL } from './env';
-import type { AppDetail, Builder, Card, Home, State } from './types';
+import type { Ad, AppDetail, Builder, Card, Home, State } from './types';
 
 // Reads public data only. Pages that use it are cached, so a rush of visitors does not reach the database.
 const client = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -12,6 +12,7 @@ async function read<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   return data as T;
 }
 export const getHome = () => read<Home>('get_home');
+export const getAd = (spot: 'list' | 'app') => read<Ad | null>('get_ad', { p_spot: spot });
 export const getState = () => read<State>('site_state');
 export const getRanking = (category?: string) => read<Card[]>('get_ranking', { p_category: category ?? null });
 export const getApp = (slug: string) => read<AppDetail | null>('get_app', { p_slug: slug });

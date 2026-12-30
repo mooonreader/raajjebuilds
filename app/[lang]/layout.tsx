@@ -7,6 +7,7 @@ import { Header } from '@/components/header';
 import { Mark } from '@/components/mark';
 import { Providers } from '@/components/providers';
 import { SITE_URL } from '@/lib/env';
+import { getState } from '@/lib/supabase-public';
 import { dict, dir, LANGS, type Lang } from '@/lib/i18n';
 import '../globals.css';
 
@@ -27,7 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
   if (!LANGS.includes(lang)) notFound();
-  const t = dict(lang);
+  // The footer must never take the site down with it.
+  const t = dict(lang), { ads_on } = await getState().catch(() => ({ ads_on: false }));
   return (
     <html lang={lang} dir={dir(lang)} className={`${text.variable} ${display.variable} ${thaana.variable}`}>
       <body>
@@ -42,7 +44,7 @@ export default async function Layout({ children, params }: { children: ReactNode
             <Mark className="h-12 w-auto self-start" />
             <p className="max-w-md">{t.footer.line}</p>
             <nav aria-label={t.footer.terms} className="flex flex-wrap gap-x-6 md:ms-auto">
-              {[['/about', t.nav.about], ['/rules', t.footer.rules], ['/privacy', t.footer.privacy], ['/terms', t.footer.terms], ['/contact', t.footer.contact]].map(([h, l]) => <Link key={h} href={h} className="flex min-h-11 items-center hover:underline">{l}</Link>)}
+              {[['/about', t.nav.about], ['/rules', t.footer.rules], ['/privacy', t.footer.privacy], ['/terms', t.footer.terms], ['/contact', t.footer.contact], ...(ads_on ? [['/advertise', t.footer.ads]] : [])].map(([h, l]) => <Link key={h} href={h} className="flex min-h-11 items-center hover:underline">{l}</Link>)}
             </nav>
           </div>
         </footer>

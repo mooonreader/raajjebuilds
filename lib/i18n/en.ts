@@ -2,7 +2,7 @@ export const en = {
   tagline: 'See what Raajje is building.',
   description: 'Apps and websites made by Maldivians, all in one place. Try them, and vote for the ones you like.',
   nav: { home: 'Home', ranking: 'All apps', about: 'About', launch: 'Launch your app', signIn: 'Sign in', account: 'My account', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
-  footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', line: 'Made in the Maldives by the RaajjeBuilds team.' },
+  footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team.' },
   home: {
     apps: 'The apps', top: 'Most votes', fresh: 'Newest',
     emptyTitle: 'No apps yet', emptyBody: 'We’re checking the first ones. Built something? Send it in.',
@@ -24,6 +24,12 @@ export const en = {
     inAppIos: 'Tap the ••• or share button, then choose “Open in browser”. Or copy the link and paste it into Safari.', open: 'Open in browser', copy: 'Copy link', copied: 'Link copied',
   },
   app: { visit: 'Visit {app}', why: 'Why I built this', builder: 'Built by', from: 'From', category: 'Category', launched: 'Here since', share: 'Share', report: 'Report this app', screenshots: 'Screenshots', rank: 'on the list', badges: 'Badges', shot: 'Screenshot {n} of {app}', copyLink: 'Copy link' },
+  ads: {
+    label: 'Ad', title: 'Place an ad', body: 'One small ad per page, always marked as an ad. It never changes votes or the order of the apps.', beta: 'Beta: only admins can see this page.',
+    spot: 'Where should it go?', list: 'In the app list', listHint: 'After the fifth app, on the home page', app: 'On app pages', appHint: 'Under the app’s story',
+    business: 'Business name', line: 'Your line', lineHint: 'What do you offer? Keep it short.', url: 'Link', logo: 'Logo', start: 'First day', weeks: 'How many weeks?', preview: 'This is how it will look',
+    send: 'Send for approval', need: 'Fill in every box, add a logo and use a full link.', doneTitle: 'Got it.', done: 'We’ll check it and email you the price. Nothing runs, and you pay nothing, until you say yes.', signIn: 'Sign in so we know how to reach you.',
+  },
   report: {
     title: 'Report {app}', body: 'The team checks every report. The builder won’t see who sent it.', details: 'Anything we should know? (optional)', send: 'Send report', done: 'Thank you. We’ll check it.',
     reasons: { scam: 'Scam or unsafe link', 'not-theirs': 'Posted without permission', broken: 'Doesn’t work', offensive: 'Offensive content', privacy: 'Shares private information', other: 'Something else' } as Record<string, string>,

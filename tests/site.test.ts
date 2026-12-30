@@ -128,6 +128,19 @@ describe('submitting, approving and deleting', () => {
     expect((await fetch(`${BASE}/embed/${slug}/month-winner`)).status).toBe(200); expect((await fetch(`${BASE}/share/badge/${slug}/month-winner`)).status).toBe(200);
     await q(`delete from months`); await c.close();
   });
+  it('keeps ads hidden from visitors while in beta, and lets an admin try one from form to page', async () => {
+    const a = await admin(), c = await as(a, 'Pixel 7'), guest = await as(null), g = await guest.newPage();
+    expect((await g.goto(BASE + '/advertise'))!.status()).toBe(404); await g.goto(BASE); expect(await g.getByRole('link', { name: 'Advertise' }).count()).toBe(0);
+    const p = await open(c, '/advertise'); await p.getByLabel('Business name').fill('Test Shop'); await p.getByLabel(/^Your line/).fill('We sell test things'); await p.getByLabel('Link').fill('example.com');
+    await p.getByRole('button', { name: 'Send for approval' }).tap(); await says(p, /add a logo/);
+    await p.getByTestId('ad-logo').setInputFiles({ name: 'l.png', mimeType: 'image/png', buffer: await png(600, 600) }); await p.locator('aside img').waitFor();
+    await p.getByRole('button', { name: 'Send for approval' }).tap(); await says(p, 'Got it.');
+    await p.goto(BASE + '/admin'); await p.getByRole('button', { name: 'Ads (beta) (1)' }).tap(); await p.getByRole('button', { name: 'Approve', exact: true }).tap(); await says(p, 'Approved.');
+    await g.reload(); expect(await g.getByText('Test Shop').count()).toBe(0);
+    p.on('dialog', (d) => d.accept()); await p.getByRole('button', { name: 'Turn ads on' }).tap(); await says(p, 'Ads are on.');
+    await g.reload(); await g.reload(); await says(g, 'Test Shop'); expect(await g.locator('aside a').getAttribute('rel')).toContain('sponsored'); expect((await g.goto(BASE + '/advertise'))!.status()).toBe(200);
+    await p.getByRole('button', { name: 'Turn ads off' }).tap(); await says(p, 'Ads are off.'); await c.close(); await guest.close();
+  });
   it('keeps the admin page shut to guests and normal users', async () => {
     expect((await fetch(BASE + '/admin')).status).toBe(404);
     const c = await as(await user()), p = await c.newPage(); expect((await p.goto(BASE + '/admin'))!.status()).toBe(404);
