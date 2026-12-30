@@ -2,6 +2,7 @@ import type { BadgeKind } from '@/lib/types';
 
 /** Badges are lacquer lids seen from above. Colour order and centre say which one it is. */
 export const BADGE: Record<BadgeKind, { rings: string[]; ink: string; mark: string; mono: number }> = {
+  'month-winner': { rings: ['#ffc310', '#17120e', '#ffc310', '#00614a'], ink: '#ffffff', mark: '1', mono: 60 },
   'top-10': { rings: ['#00614a', '#ffffff', '#00614a', '#17120e'], ink: '#ffc310', mark: '10', mono: 50 },
   island: { rings: ['#00614a', '#ffc310', '#ffffff', '#00614a'], ink: '#ffffff', mark: '', mono: 40 },
 };

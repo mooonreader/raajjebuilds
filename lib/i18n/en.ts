@@ -8,7 +8,8 @@ export const en = {
     emptyTitle: 'No apps yet', emptyBody: 'We’re checking the first ones. Built something? Send it in.',
     how: 'How it works',
     steps: [['Send your app', 'It takes about 3 minutes.'], ['We check it', 'A person opens the link and makes sure it’s safe. Then it goes live.'], ['People vote', 'One vote per app, and voting never closes. Keep improving it and keep collecting votes.']] as [string, string][],
-    prize: 'Top app on 31 January gets a free Claude Pro membership.', prizeLink: 'How it works',
+    prize: 'January’s app of the month gets a free Claude Pro membership.', prizeLink: 'How we pick it',
+    winner: 'App of the month, {month}', winnerBy: 'by {builder}',
   },
   vote: { vote: 'Vote', voted: 'Voted', votes: 'votes', one: 'vote', by: 'by', up: 'Vote for {app}', undo: 'Remove your vote for {app}', own: 'This is your app, so you can’t vote for it.', thanks: 'Your vote for {app} is counted.', removed: 'Vote removed.' },
   errors: {
@@ -17,7 +18,7 @@ export const en = {
     invalid: 'Something in the form isn’t right. Check the fields and try again.', images: 'Please add your logo and screenshots again.', permission: 'Please tick the permission box.', closed: 'Submissions are paused right now.', not_editable: 'This app can’t be edited any more. Contact us for changes.', signin: 'Sign-in didn’t finish. Please try again.',
   } as Record<string, string>,
   login: {
-    title: 'Sign in', voteTitle: 'Sign in to vote for {app}', body: 'It takes one tap. We never show your email to anyone.', google: 'Continue with Google',
+    title: 'Sign in', voteTitle: 'Sign in to vote for {app}', body: 'It takes one tap. We never show your email to anyone.', google: 'Continue with Google', github: 'Continue with GitHub',
     agree: 'By continuing you say you are 15 or older and agree to our', and: 'and', close: 'Close',
     inAppTitle: 'Open in your browser', inAppBody: 'Google doesn’t allow sign-in inside this app. It works in your normal browser.',
     inAppIos: 'Tap the ••• or share button, then choose “Open in browser”. Or copy the link and paste it into Safari.', open: 'Open in browser', copy: 'Copy link', copied: 'Link copied',
@@ -48,7 +49,7 @@ export const en = {
     danger: 'Delete my account', dangerBody: 'This removes your email, votes, apps, pictures and badges for good.', dangerConfirm: 'Yes, delete everything', cancel: 'Cancel', deleted: 'Your account and data are deleted.', getBadge: 'Share or embed badges',
   },
   badges: {
-    names: { 'top-10': 'Top 10', island: 'Island badge' } as Record<string, string>,
+    names: { 'month-winner': 'App of the month', 'top-10': 'Top 10', island: 'Island badge' } as Record<string, string>,
     download: 'Download image', code: 'Code for your website', copy: 'Copy code', copied: 'Code copied',
   },
   notFound: { title: 'Nothing here', body: 'This page doesn’t exist, or the app isn’t live yet.', home: 'See the apps' },

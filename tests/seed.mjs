@@ -8,7 +8,7 @@ if (!env.NEXT_PUBLIC_SUPABASE_URL.includes('127.0.0.1')) throw new Error('local 
 const s = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 const db = new pg.Client('postgresql://postgres:postgres@127.0.0.1:54322/postgres'); await db.connect();
 const q = async (t, p) => (await db.query(t, p)).rows;
-await q('delete from auth.users'); await q('truncate prize_result, admin_emails, settings, attempts, error_log cascade'); await q('insert into settings default values');
+await q('delete from auth.users'); await q('truncate shortlist, months, admin_emails, settings, attempts, error_log cascade'); await q('insert into settings default values');
 const mk = async (email) => (await s.auth.admin.createUser({ email, password: 'local-test-only-1', email_confirm: true })).data.user.id;
 const apps = [['Sample One', 'Split the bill after coffee, no awkward maths', '#0b5fff', 'finance', 9], ['Sample Two With A Longer Name', 'See which ferry leaves next and set a reminder before it goes', '#7a1fa2', 'transport', 7], ['Tiny', 'A word game in five minutes', '#e8590c', 'games', 5], ['Sample Four', 'Notes for students that work offline', '#087f5b', 'education', 3], ['Sample Five', 'Find a tutor on your island', '#c2255c', 'education', 1], ['Sample Six', 'Shop stock on one page', '#364fc7', 'business', 0]];
 const voters = []; for (let i = 0; i < 12; i++) voters.push(await mk(`voter${i}@test.example`));

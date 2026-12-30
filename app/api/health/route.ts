@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const h = await getHealth();
-    const ok = !h.prize_overdue && h.errors_last_hour < 5;
+    const ok = !h.month_overdue && h.errors_last_hour < 5;
     return Response.json({ ok, ...h }, { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
   } catch { return Response.json({ ok: false, db: false }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
 }

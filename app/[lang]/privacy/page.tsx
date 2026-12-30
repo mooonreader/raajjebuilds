@@ -11,7 +11,7 @@ export default function Privacy() {
       <p>RaajjeBuilds is run by the RaajjeBuilds team. We try to collect as little as possible. Just browsing needs no account.</p>
       <h2>What we keep, and why</h2>
       <ul>
-        <li><strong>When you sign in with Google:</strong> Google sends us your email, name and a link to your profile picture. We use your email to keep your account and to reach you about your app. We don’t show your Google name, picture or email on the site.</li>
+        <li><strong>When you sign in with Google or GitHub:</strong> they send us your email, name and a link to your profile picture. We use your email to keep your account and to reach you about your app. We don’t show that name, picture or email on the site.</li>
         <li><strong>When you vote:</strong> which app, and when. Your name is never shown next to a vote. Our admins can see votes when they check for cheating.</li>
         <li><strong>When you send an app:</strong> everything you type in the form and the pictures you add. Once approved, this is public, including the builder name, island and social links you choose. We remove hidden details, such as location, from pictures.</li>
         <li><strong>If you turn on “open to job or internship offers”:</strong> that choice. It is off by default, for people 18 or older, and only our admins can see it. We contact you before sharing anything with anyone.</li>
@@ -21,7 +21,7 @@ export default function Privacy() {
       </ul>
       <p>We don’t record your internet address (IP) with your votes. The companies that run our servers and sign-in do keep technical logs that include it, for security.</p>
       <h2>Who helps us run the site</h2>
-      <ul><li><strong>Supabase</strong> stores the database, sign-ins and pictures. Our database is in Mumbai, India.</li><li><strong>Vercel</strong> delivers the site from servers around the world.</li><li><strong>Google</strong> handles sign-in.</li><li><strong>GitHub</strong> stores our backups. They are locked with a key only we hold.</li></ul>
+      <ul><li><strong>Supabase</strong> stores the database, sign-ins and pictures. Our database is in Mumbai, India.</li><li><strong>Vercel</strong> delivers the site from servers around the world.</li><li><strong>Google</strong> or <strong>GitHub</strong> handles sign-in, whichever you choose.</li><li><strong>GitHub</strong> also stores our backups. They are locked with a key only we hold.</li></ul>
       <p>So your information is handled outside the Maldives. We don’t sell it or share it for advertising.</p>
       <h2>How long we keep it</h2>
       <p>Until you delete it. Backups are kept for up to 30 days, so deleted information is gone from them within 30 days too.</p>

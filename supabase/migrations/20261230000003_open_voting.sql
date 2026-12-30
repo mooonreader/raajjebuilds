@@ -1,5 +1,5 @@
 -- Voting never closes and apps go live as soon as they are approved.
--- Takes out weekly rounds, winners and First 50. One prize date is kept: the top app at the end of January 2027.
+-- Takes out weekly rounds and First 50. Each month the ten apps with the most new votes are scored by the team, and one is announced.
 
 do $$ begin
   if exists (select 1 from public.weekly_results) or exists (select 1 from public.badges where kind not in ('island','first-50')) then
@@ -18,7 +18,8 @@ alter table public.apps drop column launch_week, drop column first50_no, drop co
 alter table public.apps add constraint approved_is_complete check (status <> 'approved' or (slug is not null and approved_at is not null));
 create index on public.apps (vote_count desc) where status = 'approved';
 alter table public.settings drop column first_week, drop column new_year, drop column next_first50,
-  add column prize_ends_at timestamptz default '2027-02-01 00:00+05';
+  add column first_month date not null default '2027-01-01',
+  add column vote_weight int not null default 50 check (vote_weight between 0 and 100);
 
 drop function private.week_start_ts(date), private.week_end_ts(date), private.week_of(timestamptz);
 
@@ -27,13 +28,24 @@ create table public.milestones (
   app_id uuid not null references public.apps(id) on delete cascade,
   count int not null, reached_at timestamptz not null, primary key (app_id, count)
 );
--- The ranking at the prize deadline, written down once so later votes can't change it.
-create table public.prize_result (
-  ends_at timestamptz not null, rank int not null, app_id uuid references public.apps(id) on delete set null,
-  app_name text not null, votes int not null, reached_at timestamptz, primary key (ends_at, rank)
+-- One row per finished month. The winner is written only when an admin announces it.
+create table public.months (
+  month date primary key, closed_at timestamptz not null default now(), announced_at timestamptz,
+  winner_id uuid references public.apps(id) on delete set null, winner_name text
 );
+-- The ten apps with the most votes cast that month, and the team's scores out of 10.
+create table public.shortlist (
+  month date not null references public.months(month) on delete cascade, app_id uuid not null references public.apps(id) on delete cascade,
+  votes int not null, reached_at timestamptz not null,
+  creativity smallint check (creativity between 0 and 10), idea smallint check (idea between 0 and 10),
+  useful smallint check (useful between 0 and 10), made smallint check (made between 0 and 10),
+  primary key (month, app_id)
+);
+create index on public.shortlist (app_id);
+create index on public.months (winner_id);
 alter table public.milestones enable row level security; revoke all on public.milestones from anon, authenticated;
-alter table public.prize_result enable row level security; revoke all on public.prize_result from anon, authenticated;
+alter table public.months enable row level security; revoke all on public.months from anon, authenticated;
+alter table public.shortlist enable row level security; revoke all on public.shortlist from anon, authenticated;
 
 ------------------------------------------------------------------ voting
 create or replace function private.is_live(a public.apps) returns boolean
@@ -99,27 +111,60 @@ language sql stable security definer set search_path = '' as $$
   where private.is_live(a)
 $$;
 
--- Counts only votes cast before the deadline, so it stays right even if this runs a little late.
-create function private.save_prize_result() returns void
+-- Months run on Maldives time. The first one also counts votes from before it began.
+create function private.month_start(m date) returns timestamptz
+language sql stable security definer set search_path = '' as $$
+  select case when m <= (select first_month from public.settings) then '-infinity'::timestamptz else m::timestamp at time zone 'Indian/Maldives' end
+$$;
+create function private.month_end(m date) returns timestamptz
+language sql immutable set search_path = '' as $$ select (m + interval '1 month')::timestamp at time zone 'Indian/Maldives' $$;
+create function private.this_month() returns date
+language sql stable set search_path = '' as $$ select date_trunc('month', clock_timestamp() at time zone 'Indian/Maldives')::date $$;
+
+-- Picks the ten. Keeps scores already given, so it can run again after fake votes are removed.
+create function private.fill_shortlist(m date) returns void
 language plpgsql security definer set search_path = '' as $$
-declare e timestamptz := (select prize_ends_at from public.settings);
 begin
-  if e is null or clock_timestamp() < e then return; end if;
-  perform pg_advisory_xact_lock(4801);
-  if exists (select 1 from public.prize_result where ends_at = e) then return; end if;
-  insert into public.prize_result (ends_at, rank, app_id, app_name, votes, reached_at)
-  select e, row_number() over (order by count(v.*) desc, max(v.created_at), a.approved_at, a.id), a.id, a.name, count(v.*), max(v.created_at)
-  from public.apps a join public.votes v on v.app_id = a.id and v.created_at < e
-  where private.is_live(a) and a.approved_at < e group by a.id
-  order by 2 limit 20;
+  create temp table picks on commit drop as
+    select a.id, count(*)::int votes, max(v.created_at) reached_at
+    from public.apps a join public.votes v on v.app_id = a.id and v.created_at >= private.month_start(m) and v.created_at < private.month_end(m)
+    where private.is_live(a) and a.approved_at < private.month_end(m) and not exists (select 1 from public.months w where w.winner_id = a.id)
+    group by a.id order by 2 desc, 3, a.id limit 10;
+  delete from public.shortlist s where s.month = m and s.app_id not in (select id from picks);
+  insert into public.shortlist (month, app_id, votes, reached_at) select m, id, votes, reached_at from picks
+    on conflict (month, app_id) do update set votes = excluded.votes, reached_at = excluded.reached_at;
+  drop table picks;
 end $$;
-select cron.schedule('save-prize-result', '*/5 * * * *', 'select private.save_prize_result()');
+
+create function private.close_months() returns void
+language plpgsql security definer set search_path = '' as $$
+declare m date := (select first_month from public.settings);
+begin
+  perform pg_advisory_xact_lock(4801);
+  while m < private.this_month() loop
+    insert into public.months (month) values (m) on conflict do nothing;
+    if found then perform private.fill_shortlist(m); end if;
+    m := (m + interval '1 month')::date;
+  end loop;
+end $$;
+select cron.schedule('close-months', '*/5 * * * *', 'select private.close_months()');
+
+-- Votes are worth vote_weight points (the most voted app gets all of them) and the team's scores are worth the rest.
+create function private.month_board(p_month date) returns table (app_id uuid, name text, slug text, url text, votes int, creativity int, idea int, useful int, made int, live boolean, total numeric, rank int)
+language sql stable security definer set search_path = '' as $$
+  select x.app_id, x.name, x.slug, x.url, x.votes, x.creativity, x.idea, x.useful, x.made, x.live, x.total, row_number() over (order by x.live desc, x.total desc nulls last, x.votes desc, x.r, x.app_id)::int from (
+    select y.app_id, y.name, y.slug, y.url, y.votes, y.creativity, y.idea, y.useful, y.made, y.live,
+      round(y.w * y.votes / nullif(max(y.votes) filter (where y.live) over (), 0) + (100 - y.w) * (y.creativity + y.idea + y.useful + y.made) / 40.0, 1) total, y.reached_at r
+    from (select l.*, a.name, a.slug, a.url, private.is_live(a) live, (select vote_weight from public.settings)::numeric w
+      from public.shortlist l join public.apps a on a.id = l.app_id where l.month = p_month) y) x
+$$;
 
 ------------------------------------------------------------------ public reading
 create or replace function private.badge_list(aid uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'label', label) order by o), '[]') from (
     select 'top-10' kind, '#' || r.rank label, 1 o from private.ranked() r where r.app_id = aid and r.rank <= 10 and r.votes > 0
+    union all select 'month-winner', to_char(m.month, 'FMMonth YYYY'), 0 from public.months m where m.winner_id = aid
     union all select b.kind, a.island, 2 from public.badges b join public.apps a on a.id = b.app_id where b.app_id = aid) x
 $$;
 
@@ -132,8 +177,9 @@ $$;
 
 create or replace function public.site_state() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('submissions_open', s.submissions_open, 'prize_ends_at', s.prize_ends_at,
-    'prize_open', coalesce(clock_timestamp() < s.prize_ends_at, false),
+  select jsonb_build_object('submissions_open', s.submissions_open, 'prize_open', private.this_month() <= s.first_month,
+    'winner', (select jsonb_build_object('month', m.month, 'name', a.name, 'slug', a.slug, 'builder', a.builder_name)
+      from public.months m join public.apps a on a.id = m.winner_id where private.is_live(a) order by m.month desc limit 1),
     'live_apps', (select count(*) from public.apps a where private.is_live(a)))
   from public.settings s
 $$;
@@ -201,8 +247,9 @@ begin
     'flags', coalesce((select jsonb_agg(to_jsonb(f) || jsonb_build_object('app', a.name, 'slug', a.slug) order by f.created_at desc)
       from public.flags f join public.apps a on a.id = f.app_id where f.resolved_at is null), '[]'),
     'blocked', coalesce((select jsonb_agg(jsonb_build_object('user_id', b.user_id, 'email', u.email, 'reason', b.reason)) from public.blocked_users b join auth.users u on u.id = b.user_id), '[]'),
-    'prize', coalesce((select jsonb_agg(jsonb_build_object('rank', p.rank, 'app', p.app_name, 'votes', p.votes, 'reached_at', p.reached_at) order by p.rank)
-      from public.prize_result p where p.ends_at = (select prize_ends_at from public.settings)), '[]'),
+    'months', coalesce((select jsonb_agg(jsonb_build_object('month', m.month, 'announced_at', m.announced_at, 'winner', m.winner_name,
+        'apps', coalesce((select jsonb_agg(to_jsonb(b) order by b.rank) from private.month_board(m.month) b), '[]')) order by m.month desc)
+      from public.months m), '[]'),
     'counts', jsonb_build_object('users', (select count(*) from auth.users), 'votes', (select count(*) from public.votes),
       'votes_today', (select count(*) from public.votes where created_at > now() - interval '24 hours'),
       'errors_today', (select count(*) from public.error_log where at > now() - interval '24 hours')));
@@ -260,6 +307,34 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- p_action: score (one app), recount (after removing fake votes) or announce (final, shows on the site).
+create function public.admin_month(p_month date, p_action text, p_app uuid default null, p_scores jsonb default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare w record; nm text;
+begin
+  perform private.require_admin();
+  perform pg_advisory_xact_lock(4801);
+  perform 1 from public.months where month = p_month and announced_at is null for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
+  if p_action = 'score' then
+    begin
+      update public.shortlist set creativity = (p_scores->>'creativity')::smallint, idea = (p_scores->>'idea')::smallint,
+        useful = (p_scores->>'useful')::smallint, made = (p_scores->>'made')::smallint where month = p_month and app_id = p_app;
+    exception when check_violation or invalid_text_representation or numeric_value_out_of_range then return jsonb_build_object('ok', false, 'error', 'score'); end;
+    if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  elsif p_action = 'recount' then perform private.fill_shortlist(p_month);
+  elsif p_action = 'announce' then
+    if exists (select 1 from private.month_board(p_month) b where b.live and b.total is null) then return jsonb_build_object('ok', false, 'error', 'unscored'); end if;
+    select * into w from private.month_board(p_month) b where b.live and b.rank = 1;
+    if not found then return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
+    if w.app_id is distinct from p_app then return jsonb_build_object('ok', false, 'error', 'changed'); end if;
+    update public.months set announced_at = now(), winner_id = w.app_id, winner_name = w.name where month = p_month;
+    nm := w.name;
+  else return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
+  perform private.log('month-' || p_action, coalesce(nm, p_month::text), jsonb_build_object('month', p_month, 'app', p_app, 'scores', p_scores));
+  return jsonb_build_object('ok', true);
+end $$;
+
 create or replace function public.admin_export(p_what text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r jsonb;
@@ -277,14 +352,13 @@ end $$;
 create or replace function public.health() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('db', true, 'errors_last_hour', (select count(*) from public.error_log where at > now() - interval '1 hour'),
-    'prize_overdue', (select coalesce(prize_ends_at < clock_timestamp() - interval '15 minutes', false)
-        and not exists (select 1 from public.prize_result r where r.ends_at = s.prize_ends_at)
-        and exists (select 1 from public.votes v join public.apps a on a.id = v.app_id where private.is_live(a) and a.approved_at < s.prize_ends_at and v.created_at < s.prize_ends_at)
-      from public.settings s)) $$;
+    'month_overdue', (select clock_timestamp() > private.month_end(l.m) + interval '15 minutes' and l.m >= s.first_month
+        and not exists (select 1 from public.months x where x.month = l.m)
+      from public.settings s, (select (private.this_month() - interval '1 month')::date m) l)) $$;
 
 ------------------------------------------------------------------ who may call what
 revoke execute on all functions in schema private from public, anon, authenticated;
-revoke execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean) from public, anon;
-grant execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean) to authenticated;
+revoke execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean), public.admin_month(date, text, uuid, jsonb) from public, anon;
+grant execute on function public.admin_review(uuid, text, text), public.admin_settings(boolean), public.admin_month(date, text, uuid, jsonb) to authenticated;
 -- Kon App Eh comes back later. Its form stays shut until then.
 revoke execute on function public.nominate(text, text, text, boolean) from public, anon, authenticated;

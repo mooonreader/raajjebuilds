@@ -46,6 +46,16 @@ describe('voting on a phone', () => {
     const back = await open(c, `/apps/${slug}`);
     await says(back, 'Your vote for Live App is counted.'); expect(await votes()).toBe(before + 1); await c.close();
   });
+  it('offers GitHub only when it is switched on', async () => {
+    for (const github of [false, true]) {
+      const c = await as(null), p = await c.newPage(); await p.route('**/auth/v1/settings', (r) => r.fulfill({ json: { external: { github } }, headers: { 'access-control-allow-origin': '*' } }));
+      await p.goto(`${BASE}/apps/${slug}`); const got = p.waitForResponse((r) => r.url().includes('/auth/v1/settings') && r.request().method() === 'GET');
+      await p.getByRole('button', { name: /^Vote for Live App/ }).tap(); await got; await p.waitForTimeout(200);
+      const b = p.getByRole('button', { name: 'Continue with GitHub' }); expect(await b.count()).toBe(github ? 1 : 0);
+      if (github) { const go = p.waitForRequest((r) => r.url().includes('/auth/v1/authorize')); await b.tap(); expect(new URL((await go).url()).searchParams.get('provider')).toBe('github'); }
+      await c.close();
+    }
+  });
   it('shows builders a clear message for their own app', async () => {
     const c = await as(owner), p = await open(c, `/apps/${slug}`);
     await p.locator('.lid[aria-disabled=true]').tap({ force: true }); await says(p, 'This is your app, so you can’t vote for it.'); await c.close();
@@ -104,6 +114,19 @@ describe('submitting, approving and deleting', () => {
     await says(p, 'Your account and data are deleted.');
     expect(await q('select 1 from auth.users where id=$1', [u.id])).toEqual([]); expect(await q(`select 1 from storage.objects where name like $1`, [u.id + '%'])).toEqual([]);
     await c.close();
+  });
+  it('lets the team score the shortlist and announce the app of the month', async () => {
+    const a = await admin(), c = await as(a, 'Pixel 7'), v = await user();
+    await q(`insert into votes (app_id, user_id) values ($1, $2) on conflict do nothing`, [app, v.id]);
+    await q(`insert into months (month) values ('2026-11-01')`); await q(`insert into shortlist (month, app_id, votes, reached_at) values ('2026-11-01', $1, 7, now())`, [app]);
+    const p = await open(c, '/admin'); await p.getByRole('button', { name: 'App of the month (1)' }).tap();
+    expect(await p.getByRole('button', { name: /^Announce/ }).isDisabled()).toBe(true);
+    for (const [l, n] of [['Creativity', 8], ['Idea', 9], ['Useful', 7], ['Well made', 6]]) await p.getByLabel(`${l} for Live App`).fill(String(n));
+    await p.getByRole('button', { name: 'Save scores' }).tap(); await says(p, 'Scores saved.'); await says(p, /87\.5 out of 100/);
+    p.on('dialog', (d) => d.accept()); await p.getByRole('button', { name: 'Announce Live App' }).tap(); await says(p, 'Announced: Live App.');
+    await p.goto(BASE); await p.reload(); await says(p, /App of the month, November 2026/);
+    expect((await fetch(`${BASE}/embed/${slug}/month-winner`)).status).toBe(200); expect((await fetch(`${BASE}/share/badge/${slug}/month-winner`)).status).toBe(200);
+    await q(`delete from months`); await c.close();
   });
   it('keeps the admin page shut to guests and normal users', async () => {
     expect((await fetch(BASE + '/admin')).status).toBe(404);

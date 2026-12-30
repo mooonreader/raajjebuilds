@@ -19,4 +19,4 @@ export const getBuilder = (handle: string) => read<Builder | null>('get_builder'
 export const getBadge = (slug: string, kind: string) =>
   read<{ name: string; logo: string; held: boolean; label: string | null } | null>('get_badge', { p_slug: slug, p_kind: kind });
 export const isPublicImage = async (path: string) => (await read<string | null>('image_access', { p_path: path })) === 'public';
-export const getHealth = () => read<{ db: boolean; errors_last_hour: number; prize_overdue: boolean }>('health');
+export const getHealth = () => read<{ db: boolean; errors_last_hour: number; month_overdue: boolean }>('health');

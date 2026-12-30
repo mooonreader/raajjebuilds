@@ -1,10 +1,10 @@
 export type Badge = { kind: BadgeKind; label: string | null };
-export type BadgeKind = 'top-10' | 'island';
+export type BadgeKind = 'month-winner' | 'top-10' | 'island';
 export type Card = {
   id: string; slug: string; name: string; tagline: string; logo: string; category: string; builder: string;
   island: string | null; votes: number; live_since: string; handle: string | null; rank?: number;
 };
-export type State = { submissions_open: boolean; prize_ends_at: string | null; prize_open: boolean; live_apps: number };
+export type State = { submissions_open: boolean; prize_open: boolean; winner: { month: string; name: string; slug: string; builder: string } | null; live_apps: number };
 export type Home = { state: State; apps: Card[] };
 export type Socials = Partial<Record<'website' | 'instagram' | 'facebook' | 'x' | 'linkedin' | 'github' | 'tiktok', string>>;
 export type AppDetail = Card & {

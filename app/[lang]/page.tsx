@@ -4,6 +4,7 @@ import { dict, type Lang } from '@/lib/i18n';
 import { getHome } from '@/lib/supabase-public';
 
 export const revalidate = 30;
+const month = (d: string) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d));
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const t = dict((await params).lang as Lang), { state, apps } = await getHome();
@@ -14,7 +15,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <h1 className="max-w-4xl text-[3.1rem] leading-[.95] xs:text-6xl md:text-[5.75rem]">{t.tagline}</h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">{t.description}</p>
           <Link href="/submit" className="btn btn-gold mt-8 min-h-14 text-xl">{t.nav.launch}</Link>
-          {state.prize_open && <p className="mt-6">{t.home.prize} <Link href="/rules#prize" className="link font-semibold">{t.home.prizeLink}</Link></p>}
+          {state.winner && <p className="mt-6 text-lg">{t.home.winner.replace('{month}', month(state.winner.month))}: <Link href={`/apps/${state.winner.slug}`} className="link font-semibold">{state.winner.name}</Link> {t.home.winnerBy.replace('{builder}', state.winner.builder)}</p>}
+          {state.prize_open && <p className="mt-6">{t.home.prize} <Link href="/rules#month" className="link font-semibold">{t.home.prizeLink}</Link></p>}
         </div>
       </section>
       <section aria-labelledby="apps">

@@ -6,10 +6,13 @@ import { Modal, useSite } from './providers';
 
 type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; talent: boolean; owner_blocked: boolean };
 type Row = { id: number; app_id: string; app: string; slug: string; created_at: string };
-type Data = { state: State; apps: A[]; reports: (Row & { reason: string; details: string | null })[]; flags: (Row & { kind: string; detail: string })[]; blocked: { user_id: string; email: string; reason: string | null }[]; prize: { rank: number; app: string; votes: number; reached_at: string }[]; counts: Record<string, number> };
+type Data = { state: State; apps: A[]; reports: (Row & { reason: string; details: string | null })[]; flags: (Row & { kind: string; detail: string })[]; blocked: { user_id: string; email: string; reason: string | null }[]; months: Month[]; counts: Record<string, number> };
+type Month = { month: string; announced_at: string | null; winner: string | null; apps: ({ app_id: string; name: string; slug: string; url: string; votes: number; live: boolean; total: number | null; rank: number } & Record<Score, number | null>)[] };
+type Score = 'creativity' | 'idea' | 'useful' | 'made';
+const SCORES: [Score, string][] = [['creativity', 'Creativity'], ['idea', 'Idea'], ['useful', 'Useful'], ['made', 'Well made']];
 type Voter = { user_id: string; email: string; at: string; account_created_at: string; total_votes: number };
 
-const ERR: Record<string, string> = { owner_blocked: 'This person is blocked. Unblock them first.', not_yourself: 'You can’t block yourself.', invalid: 'A field is too long, too short or has a bad link.', not_allowed: 'That isn’t possible for this app.' };
+const ERR: Record<string, string> = { owner_blocked: 'This person is blocked. Unblock them first.', not_yourself: 'You can’t block yourself.', invalid: 'A field is too long, too short or has a bad link.', score: 'Each score is a whole number from 0 to 10.', unscored: 'Score every app first.', changed: 'The order just changed. Look again, then announce.', not_allowed: 'That isn’t possible for this app.' };
 const when = (s: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Indian/Maldives' }).format(new Date(s));
 const SHORT = /(^|\.)(bit\.ly|t\.co|tinyurl\.com|goo\.gl|is\.gd|cutt\.ly|rb\.gy|shorturl\.at|ow\.ly)$/i;
 
@@ -46,7 +49,7 @@ export function Admin() {
   if (fail) return <div className="wrap py-16"><p>Couldn’t load.</p><button className="btn btn-ink mt-4" onClick={load}>Try again</button></div>;
   if (!d) return <p className="wrap py-16" role="status">Loading…</p>;
   const pending = d.apps.filter((a) => a.status === 'pending');
-  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['January prize', null], ['Settings', null], ['Export', null]];
+  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Settings', null], ['Export', null]];
   return (
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
@@ -70,7 +73,7 @@ export function Admin() {
         ))}
         {tab === 'Reports' && (d.reports.length ? d.reports.map((r) => <Item key={r.id} title={`${r.app}: ${r.reason}`} body={r.details} at={r.created_at}><a className="link min-h-11" href={`/apps/${r.slug}`}>View app</a><button className="link min-h-11" onClick={() => run('admin_review', { p_id: r.app_id, p_action: 'hide' }, 'Hidden.')}>Hide app</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'report', p_id: r.id }, 'Done.')}>Mark as dealt with</button></Item>) : <p>No open reports.</p>)}
         {tab === 'Suspicious votes' && (d.flags.length ? d.flags.map((f) => <Item key={f.id} title={`${f.app}: ${f.kind === 'spike' ? 'sudden jump' : 'many new accounts'}`} body={`${f.detail}. This can be normal after a popular video. Look at the votes before acting.`} at={f.created_at}><button className="link min-h-11" onClick={() => openVoters(f.app_id, f.app)}>See votes</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'flag', p_id: f.id }, 'Done.')}>Looks fine</button></Item>) : <p>Nothing suspicious.</p>)}
-        {tab === 'January prize' && (d.prize.length ? <><p>Saved when January ended. Check “Suspicious votes” before you announce anyone.</p><ol className="mt-3">{d.prize.map((p) => <li key={p.rank} className="num border-t border-line py-2"><strong>{p.rank}. {p.app}</strong>, {p.votes} {p.votes === 1 ? 'vote' : 'votes'}, reached {when(p.reached_at)}</li>)}</ol></> : <p>{d.state.prize_ends_at ? `The ranking is saved by itself at ${when(d.state.prize_ends_at)}, Maldives time. The result shows here.` : 'No prize is running.'}</p>)}
+        {tab === 'App of the month' && (d.months.length ? d.months.map((m) => <MonthBoard key={m.month} m={m} run={run} />) : <p>When a month ends, its ten most voted apps show up here for you to score.</p>)}
         {tab === 'Blocked' && (d.blocked.length ? d.blocked.map((b) => <Item key={b.user_id} title={b.email} body={b.reason}><button className="link min-h-11" onClick={() => run('admin_block', { p_user: b.user_id, p_on: false }, 'Unblocked.')}>Unblock</button></Item>) : <p>Nobody is blocked.</p>)}
         {tab === 'Settings' && (
           <form className="flex max-w-md flex-col gap-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run('admin_settings', { p_open: f.get('open') === 'on' }, 'Saved.'); }}>
@@ -83,6 +86,30 @@ export function Admin() {
       {edit && <Edit a={edit} onClose={() => setEdit(null)} save={async (p) => { if (await run('admin_edit_app', { p_id: edit.id, p }, 'Saved.')) setEdit(null); }} />}
       {voters && <Modal label="Votes" onClose={() => setVoters(null)}><h2 className="text-2xl">Votes for {voters.name}</h2><ul className="mt-3 max-h-[60dvh] overflow-y-auto">{voters.list.map((v) => <li key={v.user_id} className="border-t border-line py-2 text-[.9375rem]"><strong>{v.email}</strong><br />Voted {when(v.at)}. Account made {when(v.account_created_at)}. {v.total_votes} votes in total. <button className="link text-red" onClick={() => block(v.user_id, v.email)}>Block</button></li>)}{!voters.list.length && <li>No votes yet.</li>}</ul></Modal>}
     </div>
+  );
+}
+
+function MonthBoard({ m, run }: { m: Month; run: (f: string, p: Record<string, unknown>, m: string) => Promise<boolean> }) {
+  const name = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(m.month));
+  const live = m.apps.filter((a) => a.live), ready = live.length > 0 && live.every((a) => a.total !== null), top = live[0];
+  return (
+    <section className="mb-10">
+      <h2 className="text-2xl">{name}</h2>
+      <p className="max-w-prose">{m.announced_at ? `Announced: ${m.winner}.` : m.apps.length ? 'Give each app four scores from 0 to 10 and save. Votes are half the result, your scores are the other half. Only you see this until you announce.' : 'No votes this month, so there is nothing to score.'}</p>
+      {m.apps.map((a) => (
+        <form key={a.app_id} className="border-t border-line py-4" onSubmit={(e) => { e.preventDefault(); run('admin_month', { p_month: m.month, p_action: 'score', p_app: a.app_id, p_scores: Object.fromEntries(new FormData(e.currentTarget)) }, 'Scores saved.'); }}>
+          <p><strong>{a.name}</strong>{!a.live && ' (hidden, can’t win)'}, <span className="num">{a.votes} {a.votes === 1 ? 'vote' : 'votes'}{a.total !== null && `, ${a.total} out of 100`}</span> <a className="link" href={a.url} target="_blank" rel="noopener noreferrer nofollow">Open app</a></p>
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            {SCORES.map(([k, l]) => <label key={k} className="w-24 text-[.9375rem] font-semibold">{l}<input name={k} type="number" inputMode="numeric" min={0} max={10} step={1} required disabled={!!m.announced_at} defaultValue={a[k] ?? ''} className="field" aria-label={`${l} for ${a.name}`} /></label>)}
+            {!m.announced_at && <button className="btn btn-line">Save scores</button>}
+          </div>
+        </form>
+      ))}
+      {!m.announced_at && m.apps.length > 0 && <p className="mt-4 flex flex-wrap gap-3">
+        <button type="button" className="btn btn-ink" disabled={!ready} onClick={() => { if (window.confirm(`Announce ${top.name} as app of the month for ${name}? This shows on the site and can’t be changed.`)) run('admin_month', { p_month: m.month, p_action: 'announce', p_app: top.app_id }, `${top.name} is announced.`); }}>{ready ? `Announce ${top.name}` : 'Announce (score every app first)'}</button>
+        <button type="button" className="btn btn-line" onClick={() => run('admin_month', { p_month: m.month, p_action: 'recount' }, 'Counted again.')}>Count votes again</button>
+      </p>}
+    </section>
   );
 }
 

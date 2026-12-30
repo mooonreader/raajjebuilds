@@ -58,7 +58,7 @@ describe('voting', () => {
   });
 });
 
-describe('ranking and the January prize', () => {
+describe('ranking and the app of the month', () => {
   it('ranks by votes, breaks ties by who got there first, and never closes voting', async () => {
     const o = await user(); const vs = await Promise.all(Array.from({ length: 3 }, () => user()));
     const [a, b] = [await liveApp(o, 'App A'), await liveApp(o, 'App B')];
@@ -70,28 +70,51 @@ describe('ranking and the January prize', () => {
     expect((await rpc(anon, 'get_ranking', { p_category: 'games' }))).toEqual([]);
     expect((await rpc(anon, 'get_home')).state).toMatchObject({ live_apps: 2, prize_open: true });
   });
-  it('ends at midnight on 31 January in the Maldives', async () => {
-    expect((await q('select prize_ends_at e from settings'))[0].e.toISOString()).toBe('2027-01-31T19:00:00.000Z');
+  it('ends January at midnight in the Maldives and counts votes from before it', async () => {
+    const [r] = await q(`select private.month_end('2027-01-01') e, private.month_start('2027-02-01') f, private.month_start('2027-01-01')::text s`);
+    expect([r.e.toISOString(), r.f.toISOString(), r.s]).toEqual(['2027-01-31T19:00:00.000Z', '2027-01-31T19:00:00.000Z', '-infinity']);
   });
-  it('saves the prize result once, using only votes from before the deadline', async () => {
+  it('shortlists on that month\'s votes, adds team scores, and shows nothing until it is announced', async () => {
     const a = await admin(), o = await user(); const vs = await Promise.all(Array.from({ length: 5 }, () => user()));
     const ids: Record<string, string> = {}; for (const n of ['A', 'B', 'C', 'D']) ids[n] = await liveApp(o, 'App ' + n);
-    await q(`update apps set approved_at = now() - interval '2 days'`);
-    await q('select private.save_prize_result()'); expect(await q('select * from prize_result')).toEqual([]);
-    expect((await rpc(anon, 'health')).prize_overdue).toBe(false);
-    // Minutes before (+) or after (-) the deadline. A and B tie on 2, B got there first. C has more, but late. D has none.
-    const plan: [string, number, number][] = [['A', 0, 90], ['A', 1, 10], ['B', 0, 60], ['B', 1, 50], ['C', 0, 30], ['C', 1, 0], ['C', 2, -1], ['C', 3, -2]];
+    await q(`update apps set approved_at = now() - interval '90 days'`);
+    await q('select private.close_months()'); expect(await q('select * from months')).toEqual([]);
+    expect((await rpc(anon, 'health')).month_overdue).toBe(false);
+    // Last month is the second month here, so older votes must not count. Minutes before (+) or after (-) it ended.
+    const [{ m }] = await q(`select (private.this_month() - interval '1 month')::date::text m`);
+    const plan: [string, number, number][] = [['A', 0, 90], ['A', 1, 10], ['A', 2, 9], ['A', 3, 8], ['B', 0, 60], ['B', 1, 50], ['C', 0, 1], ['C', 1, 0], ['C', 2, -1], ['D', 0, 70000], ['D', 1, 70000]];
     const c = await db.connect(); await c.query('set session_replication_role = replica');
-    await c.query(`update settings set prize_ends_at = date_trunc('minute', now()) - interval '1 hour'`);
-    for (const [x, v, m] of plan) await c.query(`insert into votes select $1, $2, prize_ends_at - $3::int * interval '1 minute' from settings`, [ids[x], vs[v].id, m]);
+    await c.query(`update settings set first_month = $1::date - interval '1 month'`, [m]);
+    for (const [x, v, min] of plan) await c.query(`insert into votes select $1, $2, private.month_end($4) - $3::int * interval '1 minute'`, [ids[x], vs[v].id, min, m]);
     await c.query('set session_replication_role = origin'); c.release();
     for (const i of Object.values(ids)) await q('select private.rebuild_milestones($1)', [i]);
-    expect((await rpc(anon, 'health')).prize_overdue).toBe(true);
-    await q('select private.save_prize_result()'); await rpc(vs[4].c, 'cast_vote', { p_app: ids.A }); await q('select private.save_prize_result()');
-    expect(await q('select app_name n, rank, votes from prize_result order by rank')).toEqual([{ n: 'App B', rank: 1, votes: 2 }, { n: 'App A', rank: 2, votes: 2 }, { n: 'App C', rank: 3, votes: 1 }]);
-    expect((await rpc(a.c, 'admin_overview')).prize[0].app).toBe('App B');
-    expect((await rpc(anon, 'health')).prize_overdue).toBe(false);
-    expect((await rpc(anon, 'site_state')).prize_open).toBe(false);
+    await q('select private.close_months()'); await q('select private.close_months()');
+    expect((await rpc(anon, 'health')).month_overdue).toBe(false);
+    const board = async () => (await rpc(a.c, 'admin_overview')).months[0];
+    expect((await q(`select a.name n, votes from shortlist s join apps a on a.id = s.app_id where month = $1 order by votes desc`, [m]))).toEqual([{ n: 'App A', votes: 4 }, { n: 'App B', votes: 2 }, { n: 'App C', votes: 1 }]);
+    const act = (p_action: string, p_app?: string, n?: unknown) => rpc(a.c, 'admin_month', { p_month: m, p_action, p_app, p_scores: n === undefined ? null : { creativity: n, idea: n, useful: n, made: n } });
+    expect((await act('announce', ids.A)).error).toBe('unscored');
+    for (const bad of [11, -1, 'x', '1e9']) expect((await act('score', ids.A, bad)).error, String(bad)).toBe('score');
+    expect((await act('score', ids.D, 5)).error).toBe('not_found');
+    for (const [x, n] of [['A', 2], ['B', 9], ['C', 5]] as [string, number][]) expect((await act('score', ids[x], n)).ok).toBe(true);
+    // A: 50 + 10. B: 25 + 45. C: 12.5 + 25.
+    expect((await board()).apps.map((x: { name: string; total: number }) => [x.name, x.total])).toEqual([['App B', 70], ['App A', 60], ['App C', 37.5]]);
+    expect((await rpc(anon, 'site_state')).winner).toBeNull();
+    expect(JSON.stringify(await rpc(anon, 'get_home'))).not.toMatch(/creativity|shortlist/);
+    // Blocking a cheater and counting again keeps the scores.
+    await rpc(a.c, 'admin_block', { p_user: vs[3].id, p_on: true, p_reason: 'fake account' });
+    expect((await act('recount')).ok).toBe(true);
+    expect((await board()).apps.map((x: { name: string; votes: number; made: number }) => [x.name, x.votes, x.made])).toEqual([['App B', 2, 9], ['App A', 3, 2], ['App C', 1, 5]]);
+    expect((await act('announce', ids.A)).error).toBe('changed');
+    expect((await act('announce', ids.B)).ok).toBe(true);
+    for (const x of ['score', 'recount', 'announce']) expect((await act(x, ids.B, 1)).error).toBe('not_allowed');
+    expect((await rpc(anon, 'site_state')).winner).toMatchObject({ name: 'App B', month: m });
+    expect((await q('select private.badge_list($1) b', [ids.B]))[0].b[0].kind).toBe('month-winner');
+    // An app wins once, so it isn't shortlisted again.
+    await q(`delete from months where month < $1`, [m]); await q('select private.close_months()');
+    expect((await q('select app_id from shortlist where month < $1', [m])).map((x) => x.app_id)).toEqual([ids.D]);
+    await q(`delete from months where month = $1`, [m]); await q(`update settings set first_month = $1`, [m]);
+    expect((await rpc(anon, 'health')).month_overdue).toBe((await q(`select clock_timestamp() > private.month_end($1) + interval '15 minutes' x`, [m]))[0].x);
   });
 });
 
@@ -119,7 +142,7 @@ describe('privacy and permissions', () => {
     const v = await user(); const z = crypto.randomUUID();
     const calls: [string, object][] = [['admin_overview', {}], ['admin_review', { p_id: z, p_action: 'approve' }], ['admin_edit_app', { p_id: z, p: {} }],
       ['admin_block', { p_user: z, p_on: true }], ['admin_votes', { p_app: z }], ['admin_resolve', { p_kind: 'flag', p_id: 1 }],
-      ['admin_settings', { p_open: true }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
+      ['admin_settings', { p_open: true }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
     for (const [f, a] of calls) for (const c of [anon, v.c]) await expect(rpc(c, f, a), f).rejects.toMatchObject({ code: '42501' });
   });
   it('never shows emails or private choices in public answers', async () => {
