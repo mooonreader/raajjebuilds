@@ -23,8 +23,8 @@ export async function user(tag = 'u'): Promise<User> {
 }
 export async function reset() {
   await q(`delete from auth.users`);
-  await q(`truncate public.weeks, public.weekly_results, public.badges, public.milestones, public.reports, public.flags, public.nominations, public.attempts, public.admin_log, public.error_log, public.admin_emails, public.apps, public.votes cascade`);
-  await q(`update public.settings set first_week='2027-01-08', next_first50=1, submissions_open=true`);
+  await q(`truncate public.prize_result, public.badges, public.milestones, public.reports, public.flags, public.nominations, public.attempts, public.admin_log, public.error_log, public.admin_emails, public.apps, public.votes cascade`);
+  await q(`update public.settings set submissions_open=true, prize_ends_at='2027-02-01 00:00+05'`);
 }
 export async function admin() {
   const a = await user('admin');
@@ -41,10 +41,9 @@ export async function rpc(c: SupabaseClient, f: string, a: object = {}) {
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data;
 }
-/** Makes an app that is live in the current week. */
-export async function liveApp(owner: User, name = 'Live app', weeksAgo = 0) {
+/** Makes an app that is live now. */
+export async function liveApp(owner: User, name = 'Live app') {
   const r = await rpc(owner.c, 'submit_app', { p: form(owner.id, { name }) });
-  await q(`update public.settings set first_week = private.week_of(now()) - 70`);
-  await q(`update public.apps set status='approved', slug=$2, approved_at=now(), launch_week=private.week_of(now()) - $3::int*7 where id=$1`, [r.id, name.toLowerCase().replace(/\W+/g, '-') + '-' + r.id.slice(0, 4), weeksAgo]);
+  await q(`update public.apps set status='approved', slug=$2, approved_at=now() where id=$1`, [r.id, name.toLowerCase().replace(/\W+/g, '-') + '-' + r.id.slice(0, 4)]);
   return r.id as string;
 }

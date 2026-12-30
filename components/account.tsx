@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { SITE_URL } from '@/lib/env';
-import { date, fill } from '@/lib/i18n';
+import { fill } from '@/lib/i18n';
 import { call, supabase } from '@/lib/supabase-browser';
 import type { MyApp } from '@/lib/types';
 import { BadgeLid } from './badge';
@@ -10,7 +10,7 @@ import { CopyButton, Modal, useSite } from './providers';
 
 type Mine = { talent: boolean; handle: string | null; votes: number; apps: MyApp[] };
 export function Account() {
-  const { t, lang, me, ready, signIn, toast } = useSite(), s = t.account;
+  const { t, me, ready, signIn, toast } = useSite(), s = t.account;
   const [d, setD] = useState<Mine | null>(null);
   const [email, setEmail] = useState('');
   const [adult, setAdult] = useState(false);
@@ -45,7 +45,7 @@ export function Account() {
       <h2 className="mt-10 text-3xl">{s.apps}</h2>
       {!d.apps.length && <div className="mt-4"><p>{s.noApps}</p><Link className="btn btn-ink mt-4" href="/submit">{t.nav.launch}</Link></div>}
       <ul className="mt-4">{d.apps.map((a) => {
-        const st = a.live ? s.status.live : fill(s.status[a.status], { date: a.launch_week ? date(a.launch_week, lang) : '' });
+        const st = a.live ? s.status.live : s.status[a.status];
         return (
           <li key={a.id} className="border-t-2 border-ink py-5">
             <div className="flex items-center gap-4">

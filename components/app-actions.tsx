@@ -45,29 +45,3 @@ export function Report({ app }: { app: { id: string; name: string } }) {
     </>
   );
 }
-
-export function Nominate() {
-  const { t } = useSite(), k = t.kon;
-  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
-  const [err, setErr] = useState('');
-  if (state === 'done') return <p role="status" className="display text-3xl">{k.done}</p>;
-  return (
-    <form className="flex flex-col gap-5" onSubmit={async (e) => {
-      e.preventDefault(); const d = new FormData(e.currentTarget); setState('busy'); setErr('');
-      let link = String(d.get('link') ?? '').trim(); if (link && !/^[a-z][a-z0-9+.-]*:/i.test(link)) link = `https://${link}`;
-      try {
-        const r = await call('nominate', { p_name: d.get('name'), p_link: link, p_why: d.get('why'), p_self: d.get('self') === 'on' });
-        if (r.ok) return setState('done'); setErr(t.errors[r.error ?? ''] ?? t.errors.offline);
-      } catch { setErr(t.errors.offline); }
-      setState('idle');
-    }}>
-      <label className="font-bold">{k.name}<input name="name" required minLength={2} maxLength={80} className="field mt-1" /></label>
-      <label className="font-bold">{k.link}<input name="link" inputMode="url" autoCapitalize="none" maxLength={500} placeholder="https://" className="field mt-1" /></label>
-      <label className="font-bold">{k.why}<textarea name="why" required minLength={10} maxLength={1000} rows={4} className="field mt-1" /></label>
-      <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" name="self" className="size-6 accent-green" />{k.self}</label>
-      <p className="text-[.9375rem]">{k.note}</p>
-      {err && <p className="bad" role="alert">{err}</p>}
-      <button className="btn btn-ink min-h-14 text-lg" disabled={state === 'busy'}>{k.send}</button>
-    </form>
-  );
-}

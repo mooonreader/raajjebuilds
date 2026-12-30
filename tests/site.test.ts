@@ -92,9 +92,9 @@ describe('submitting, approving and deleting', () => {
     const img = `${BASE}/img/${row.logo}`; expect((await fetch(img)).status).toBe(404);
     expect((await fetch(`${BASE}/share/app/draft-app`)).status).toBe(404);
 
-    const ac = await as(a), ap = await open(ac, '/admin'); const ok = ap.getByRole('button', { name: 'Approve' });
-    expect(await ok.isDisabled()).toBe(true); await ap.getByLabel(/I opened it/).check(); await ap.locator('article select').selectOption({ index: 0 });
-    await ok.tap(); await says(ap, 'Draft App is approved.'); await ac.close();
+    const ac = await as(a), ap = await open(ac, '/admin'); const ok = ap.getByRole('button', { name: 'Approve and go live' });
+    expect(await ok.isDisabled()).toBe(true); await ap.getByLabel(/I opened it/).check();
+    await ok.tap(); await says(ap, 'Draft App is live.'); await ac.close();
     p = await open(c, '/apps/draft-app'); await says(p, 'Draft Builder'); expect(await p.locator('article b').count()).toBe(1); // only the vote number: typed <b> stays text
     const r = await fetch(img); expect(r.status).toBe(200); expect(r.headers.get('cache-control')).toContain('public');
     const meta = await p.locator('meta[property="og:image"]').getAttribute('content'); expect(meta).toBe(`${BASE}/share/app/draft-app`);
@@ -128,7 +128,7 @@ describe('submitting, approving and deleting', () => {
 describe('every page', () => {
   it('fits a small phone, has one main heading, no errors, and names every control', async () => {
     const c = await as(null); await q(`select private.sync_public($1)`, [app]);
-    for (const path of ['/', '/ranking', '/ranking/tools', `/apps/${slug}`, '/builders/test-builder', '/submit', '/account', '/kon-app-eh', '/about', '/rules', '/privacy', '/terms', '/contact']) {
+    for (const path of ['/', '/ranking', '/ranking/tools', `/apps/${slug}`, '/builders/test-builder', '/submit', '/account', '/about', '/rules', '/privacy', '/terms', '/contact']) {
       const p = await c.newPage(); const errs: string[] = []; p.on('pageerror', (e) => errs.push(String(e)));
       await p.setViewportSize({ width: 340, height: 700 }); const r = await p.goto(BASE + path, { waitUntil: 'networkidle' }); expect(r!.status(), path).toBe(200);
       const x = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('h1').length, title: document.title,
@@ -137,5 +137,5 @@ describe('every page', () => {
     }
     await c.close();
   });
-  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Nothing here'); expect((await fetch(BASE + '/dv')).status).toBe(404); });
+  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Nothing here'); expect((await fetch(BASE + '/dv')).status).toBe(404); expect((await fetch(BASE + '/kon-app-eh')).status).toBe(404); });
 });

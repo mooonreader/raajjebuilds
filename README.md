@@ -1,9 +1,9 @@
 # RaajjeBuilds
 
-See what Raajje is building. Apps and websites made by Maldivians, launched every Friday and ranked by public votes.
+See what Raajje is building. Apps and websites made by Maldivians, ranked by public votes.
 
 - `app/` pages, `components/` parts of pages, `lib/` shared code, `lib/i18n/` all wording (English live, Dhivehi draft off)
-- `supabase/migrations/` the database: tables, voting rules, weekly closing, badges, admin
+- `supabase/migrations/` the database: tables, voting rules, badges, admin
 - `tests/` automatic checks. They only run against a local test database.
 
 ## Run it locally

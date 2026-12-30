@@ -1,6 +1,5 @@
 import { badgeSvg } from '@/components/badge';
 import { draw, latin, MARK, svgUri } from '@/lib/share-image';
-import { date } from '@/lib/i18n';
 import { en } from '@/lib/i18n/en';
 import { getBadge } from '@/lib/supabase-public';
 import type { BadgeKind } from '@/lib/types';
@@ -11,7 +10,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
   const b = await getBadge(slug, k);
   if (!b?.held) return new Response('This badge isn’t held right now.', { status: 404 });
   const s = badgeSvg(k), title = k === 'island' ? latin(b.label ?? '', 'Island badge') : en.badges.names[k];
-  const sub = b.week ? `Week of ${date(b.week)}` : k === 'island' ? 'Built here' : b.label ?? '';
+  const sub = k === 'island' ? 'Built here' : b.label ?? '';
   return draw(
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', width: '100%', height: '100%', background: '#fff', color: '#17120e', padding: 76 }}>
       <div style={{ display: 'flex', position: 'relative', width: 520, height: 520, alignItems: 'center', justifyContent: 'center' }}>

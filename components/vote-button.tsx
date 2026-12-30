@@ -3,14 +3,14 @@ import { useState } from 'react';
 import { fill } from '@/lib/i18n';
 import { useSite } from './providers';
 
-export function VoteButton({ app, votes, scope, big }: { app: { id: string; name: string }; votes: number; scope: 'week' | 'all'; big?: boolean }) {
+export function VoteButton({ app, votes, big }: { app: { id: string; name: string }; votes: number; big?: boolean }) {
   const { t, me, vote, results, toast } = useSite();
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(false);
   const r = results[app.id];
   const voted = r ? r.voted : !!me?.voted.includes(app.id);
   const own = !!me?.owns.includes(app.id);
-  const n = r ? (scope === 'week' ? r.week_votes : r.votes) : votes;
+  const n = r ? r.votes : votes;
   return (
     <div className="relative z-10 flex shrink-0 flex-col items-center gap-1">
       <button type="button" aria-pressed={voted} aria-disabled={own} disabled={busy} className={`lid num ${big ? 'big' : ''} ${pop ? 'pop' : ''} ${n > 999 ? 'many' : ''}`}

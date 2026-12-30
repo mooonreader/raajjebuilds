@@ -8,7 +8,7 @@ const PAD = ['', 'py-9 md:py-14', 'py-7 md:py-10', 'py-6 md:py-8'];
 const NUM = ['', 'text-[5.5rem] md:text-[11rem]', 'text-[4.25rem] md:text-[8rem]', 'text-[3.5rem] md:text-[6rem]'];
 
 /** The ranking is one lacquer object: the higher the app, the thicker its band. */
-export function AppRow({ app, t, scope }: { app: Card; t: Dict; scope: 'week' | 'all' }) {
+export function AppRow({ app, t }: { app: Card; t: Dict }) {
   const rank = app.rank ?? 0, top = rank >= 1 && rank <= 3;
   return (
     <li className={top ? `${TOP[rank]} border-b-[3px] border-ink` : 'border-b border-line bg-white'}>
@@ -24,7 +24,7 @@ export function AppRow({ app, t, scope }: { app: Card; t: Dict; scope: 'week' | 
             <p className={`mt-1 text-[.9375rem] ${top ? '' : 'text-mute'}`}>{t.vote.by} {app.builder}{app.island ? `, ${app.island}` : ''}</p>
           </div>
         </div>
-        <VoteButton app={{ id: app.id, name: app.name }} votes={(scope === 'week' ? app.week_votes : app.votes) ?? 0} scope={scope} />
+        <VoteButton app={{ id: app.id, name: app.name }} votes={app.votes} />
       </div>
     </li>
   );

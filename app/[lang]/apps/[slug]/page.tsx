@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { Logo } from '@/components/app-row';
 import { Report, Share } from '@/components/app-actions';
 import { BadgeLid } from '@/components/badge';
-import { Countdown } from '@/components/countdown';
 import { Socials } from '@/components/socials';
 import { VoteButton } from '@/components/vote-button';
 import { SITE_URL } from '@/lib/env';
@@ -37,8 +36,8 @@ export default async function AppPage({ params }: P) {
             <div className="min-w-0"><h1 className="text-5xl md:text-7xl">{a.name}</h1><p className="mt-3 max-w-xl text-xl">{a.tagline}</p></div>
           </div>
           <div className="flex items-center gap-6 md:flex-col">
-            <VoteButton big scope="all" votes={a.votes} app={{ id: a.id, name: a.name }} />
-            {a.week_rank && <p className="md:text-center"><span className="display num text-4xl">#{a.week_rank}</span> <span className="block">{a.week_open ? t.app.weekRank : t.app.weekFinal}</span></p>}
+            <VoteButton big votes={a.votes} app={{ id: a.id, name: a.name }} />
+            {a.votes > 0 && <p className="md:text-center"><span className="display num text-4xl">#{a.rank}</span> <span className="block">{t.app.rank}</span></p>}
           </div>
         </div>
       </header>
@@ -59,17 +58,16 @@ export default async function AppPage({ params }: P) {
           <div className="mt-4 max-w-[42rem] whitespace-pre-line text-lg" dir="auto">{a.story}</div>
         </div>
         <aside className="flex flex-col gap-9">
-          {a.week_open && <Countdown to={a.week_ends_at} label={t.home.voteCloses} />}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t-2 border-ink pt-5">
             <dt className="text-mute">{t.app.builder}</dt><dd className="font-semibold">{a.handle ? <Link className="link" href={`/builders/${a.handle}`}>{a.builder}</Link> : a.builder}</dd>
             {a.island && <><dt className="text-mute">{t.app.from}</dt><dd className="font-semibold">{a.island}</dd></>}
             <dt className="text-mute">{t.app.category}</dt><dd className="font-semibold"><Link className="link" href={`/ranking/${a.category}`}>{t.categories[a.category]}</Link></dd>
-            <dt className="text-mute">{t.app.launched}</dt><dd className="font-semibold">{date(a.launch_week, lang)}</dd>
+            <dt className="text-mute">{t.app.launched}</dt><dd className="font-semibold">{date(a.live_since, lang)}</dd>
           </dl>
           {Object.keys(a.socials).length > 0 && <Socials s={a.socials} />}
           {a.badges.length > 0 && (
             <section><h2 className="text-xl">{t.app.badges}</h2><ul className="mt-3 flex flex-wrap gap-4">
-              {a.badges.map((b) => <li key={b.kind} className="w-24 text-center text-sm font-semibold"><BadgeLid kind={b.kind} className="mx-auto size-20" /><span className="mt-1.5 block">{b.kind === 'island' ? b.label : t.badges.names[b.kind]}{b.kind === 'first-50' || b.kind === 'top-10' ? ` ${b.label}` : ''}</span></li>)}
+              {a.badges.map((b) => <li key={b.kind} className="w-24 text-center text-sm font-semibold"><BadgeLid kind={b.kind} className="mx-auto size-20" /><span className="mt-1.5 block">{b.kind === 'island' ? b.label : t.badges.names[b.kind]}{b.kind === 'top-10' ? ` ${b.label}` : ''}</span></li>)}
             </ul></section>
           )}
           <section><h2 className="mb-3 text-xl">{t.app.share}</h2><Share url={link} text={`${a.name}: ${a.tagline}`} /></section>

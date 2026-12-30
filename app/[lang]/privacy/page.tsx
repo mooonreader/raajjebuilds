@@ -15,7 +15,7 @@ export default function Privacy() {
         <li><strong>When you vote:</strong> which app, and when. Your name is never shown next to a vote. Our admins can see votes when they check for cheating.</li>
         <li><strong>When you send an app:</strong> everything you type in the form and the pictures you add. Once approved, this is public, including the builder name, island and social links you choose. We remove hidden details, such as location, from pictures.</li>
         <li><strong>If you turn on “open to job or internship offers”:</strong> that choice. It is off by default, for people 18 or older, and only our admins can see it. We contact you before sharing anything with anyone.</li>
-        <li><strong>If you report an app or nominate someone:</strong> what you write, and your account if you’re signed in when you report.</li>
+        <li><strong>If you report an app:</strong> what you write, and your account if you’re signed in when you report.</li>
         <li><strong>To stop abuse:</strong> a count of recent actions per account, deleted after two days.</li>
         <li><strong>On your own device:</strong> your sign-in, a draft of your form and an unfinished vote. No advertising or tracking cookies.</li>
       </ul>
@@ -29,7 +29,7 @@ export default function Privacy() {
       <ul>
         <li>Delete an app, or your whole account and its data, any time in <Link href="/account">My account</Link>.</li>
         <li>Ask us for a copy of your information, or to fix, limit or stop using it{CONTACT_EMAIL && <>, at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></>}. We answer within one month, for free.</li>
-        <li>If someone listed or nominated you without asking, tell us and we’ll remove it.</li>
+        <li>If someone listed you or your app without asking, tell us and we’ll remove it.</li>
       </ul>
       <h2>Age</h2><p>You need to be 15 or older to have an account.</p>
       <h2>If something goes wrong</h2><p>If a leak puts your information at risk, we will tell you and the Privacy Commissioner, and aim to report it within 72 hours of finding out.</p>

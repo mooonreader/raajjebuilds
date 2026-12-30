@@ -26,9 +26,9 @@ describe('voting', () => {
     const app = await liveApp(o);
     expect((await rpc(o.c, 'cast_vote', { p_app: app })).error).toBe('own_app');
     expect((await rpc(anon, 'cast_vote', { p_app: app })).error).toBe('login');
-    await q(`update apps set launch_week = private.week_of(now()) + 7 where id=$1`, [app]);
+    await q(`update apps set status = 'hidden' where id=$1`, [app]);
     expect((await rpc(v.c, 'cast_vote', { p_app: app })).error).toBe('not_live');
-    await q(`update apps set launch_week = private.week_of(now()) where id=$1`, [app]);
+    await q(`update apps set status = 'approved' where id=$1`, [app]);
     await q('insert into blocked_users values ($1)', [v.id]);
     expect((await rpc(v.c, 'cast_vote', { p_app: app })).error).toBe('blocked');
     // Same rule holds even for the all-powerful server key.
@@ -38,7 +38,7 @@ describe('voting', () => {
     const [o, v] = await Promise.all([user(), user()]);
     const app = await liveApp(o);
     await rpc(v.c, 'cast_vote', { p_app: app });
-    expect(await rpc(v.c, 'remove_vote', { p_app: app })).toMatchObject({ ok: true, voted: false, votes: 0, week_votes: 0 });
+    expect(await rpc(v.c, 'remove_vote', { p_app: app })).toMatchObject({ ok: true, voted: false, votes: 0 });
     expect(await rpc(v.c, 'remove_vote', { p_app: app })).toMatchObject({ ok: true, votes: 0 });
   });
   it('slows down repeated attempts by one person without touching others', async () => {
@@ -53,54 +53,45 @@ describe('voting', () => {
     const o = await user(); const app = await liveApp(o);
     const vs = await Promise.all(Array.from({ length: 25 }, () => user()));
     await Promise.all(vs.map((v) => rpc(v.c, 'cast_vote', { p_app: app })));
-    const [r] = await q(`select vote_count, (select count(*)::int from milestones where scope='week') m from apps`);
+    const [r] = await q(`select vote_count, (select count(*)::int from milestones) m from apps`);
     expect(r).toEqual({ vote_count: 25, m: 25 });
   });
 });
 
-describe('weekly closing', () => {
-  it('uses Friday 00:00 to Thursday 23:59 Maldives time', async () => {
-    const [r] = await q(`select private.week_of('2027-01-07 18:59:59.999Z')::text a, private.week_of('2027-01-07 19:00Z')::text b,
-      private.week_of('2027-01-14 18:59:59Z')::text c, private.week_start_ts('2027-01-08') s, private.week_end_ts('2027-01-08') e`);
-    expect(r.a).toBe('2027-01-01'); expect(r.b).toBe('2027-01-08'); expect(r.c).toBe('2027-01-08');
-    expect(r.s.toISOString()).toBe('2027-01-07T19:00:00.000Z'); expect(r.e.toISOString()).toBe('2027-01-14T19:00:00.000Z');
-    expect((await q(`select schedule from cron.job where jobname='close-week'`))[0].schedule).toBe('0 19 * * 4');
+describe('ranking and the January prize', () => {
+  it('ranks by votes, breaks ties by who got there first, and never closes voting', async () => {
+    const o = await user(); const vs = await Promise.all(Array.from({ length: 3 }, () => user()));
+    const [a, b] = [await liveApp(o, 'App A'), await liveApp(o, 'App B')];
+    await q(`update apps set approved_at = now() - interval '3 years'`);
+    for (const [x, v] of [[a, 0], [b, 0], [b, 1], [a, 1]] as [string, number][]) expect((await rpc(vs[v].c, 'cast_vote', { p_app: x })).ok).toBe(true);
+    const names = async () => (await rpc(anon, 'get_ranking')).map((x: { name: string; rank: number }) => `${x.rank} ${x.name}`);
+    expect(await names()).toEqual(['1 App B', '2 App A']);
+    await rpc(vs[2].c, 'cast_vote', { p_app: a }); expect(await names()).toEqual(['1 App A', '2 App B']);
+    expect((await rpc(anon, 'get_ranking', { p_category: 'games' }))).toEqual([]);
+    expect((await rpc(anon, 'get_home')).state).toMatchObject({ live_apps: 2, prize_open: true });
   });
-  it('locks winners, breaks ties by who got there first, ignores late votes, gives the right badges', async () => {
-    const o = await user(); const vs = await Promise.all(Array.from({ length: 6 }, () => user()));
-    const ids: Record<string, string> = {};
-    for (const n of ['A', 'B', 'C', 'D', 'E']) ids[n] = await liveApp(o, 'App ' + n, 1);
-    // hours after the week opened: A and B both end on 3, B got there first. C has 2 in time + 3 late. D 1. E none.
-    const plan: [string, number, number][] = [['A', 0, 1], ['A', 1, 2], ['A', 2, 50], ['B', 0, 3], ['B', 1, 4], ['B', 2, 40],
-      ['C', 0, 5], ['C', 1, 167.99], ['C', 2, 168], ['C', 3, 169], ['C', 4, 170], ['D', 0, 6]];
-    const c = await db.connect();
-    await c.query('set session_replication_role = replica');
-    for (const [a, v, h] of plan) await c.query(`insert into votes select id, $2, private.week_start_ts(launch_week) + $3 * interval '1 hour' from apps where id=$1`, [ids[a], vs[v].id, h]);
+  it('ends at midnight on 31 January in the Maldives', async () => {
+    expect((await q('select prize_ends_at e from settings'))[0].e.toISOString()).toBe('2027-01-31T19:00:00.000Z');
+  });
+  it('saves the prize result once, using only votes from before the deadline', async () => {
+    const a = await admin(), o = await user(); const vs = await Promise.all(Array.from({ length: 5 }, () => user()));
+    const ids: Record<string, string> = {}; for (const n of ['A', 'B', 'C', 'D']) ids[n] = await liveApp(o, 'App ' + n);
+    await q(`update apps set approved_at = now() - interval '2 days'`);
+    await q('select private.save_prize_result()'); expect(await q('select * from prize_result')).toEqual([]);
+    expect((await rpc(anon, 'health')).prize_overdue).toBe(false);
+    // Minutes before (+) or after (-) the deadline. A and B tie on 2, B got there first. C has more, but late. D has none.
+    const plan: [string, number, number][] = [['A', 0, 90], ['A', 1, 10], ['B', 0, 60], ['B', 1, 50], ['C', 0, 30], ['C', 1, 0], ['C', 2, -1], ['C', 3, -2]];
+    const c = await db.connect(); await c.query('set session_replication_role = replica');
+    await c.query(`update settings set prize_ends_at = date_trunc('minute', now()) - interval '1 hour'`);
+    for (const [x, v, m] of plan) await c.query(`insert into votes select $1, $2, prize_ends_at - $3::int * interval '1 minute' from settings`, [ids[x], vs[v].id, m]);
     await c.query('set session_replication_role = origin'); c.release();
     for (const i of Object.values(ids)) await q('select private.rebuild_milestones($1)', [i]);
-    await q(`update apps a set vote_count = (select count(*) from votes where app_id = a.id)`);
-    await q('select private.close_due_weeks()'); await q('select private.close_due_weeks()');
-    const res = await q(`select right(a.name,1) n, r.rank, r.votes from weekly_results r join apps a on a.id=r.app_id order by rank`);
-    expect(res).toEqual([{ n: 'B', rank: 1, votes: 3 }, { n: 'A', rank: 2, votes: 3 }, { n: 'C', rank: 3, votes: 2 }, { n: 'D', rank: 4, votes: 1 }, { n: 'E', rank: 5, votes: 0 }]);
-    const b = await q(`select right(a.name,1) n, kind from badges b join apps a on a.id=b.app_id where kind like 'weekly%' order by kind`);
-    expect(b).toEqual([{ n: 'B', kind: 'weekly-1' }, { n: 'A', kind: 'weekly-2' }, { n: 'C', kind: 'weekly-3' }]);
-    // A late vote changes the all-time ranking, never the locked week.
-    await rpc(vs[5].c, 'cast_vote', { p_app: ids.A });
-    expect((await q(`select votes from weekly_results where app_id=$1`, [ids.A]))[0].votes).toBe(3);
-    const all = await rpc(anon, 'get_ranking');
-    expect(all[0].name).toBe('App C'); expect(all[1].name).toBe('App A');
-    const home = await rpc(anon, 'get_home');
-    expect(home.winners.map((w: { name: string }) => w.name)).toEqual(['App B', 'App A', 'App C']);
-  });
-  it('handles weeks with no apps and never gives a medal for zero votes', async () => {
-    const o = await user(); const id = await liveApp(o, 'Lonely', 1);
-    await q('select private.close_due_weeks()');
-    expect((await q('select count(*)::int n from weeks'))[0].n).toBe(10);
-    expect(await q(`select * from badges where app_id=$1 and kind like 'weekly%'`, [id])).toEqual([]);
-    expect((await rpc(anon, 'get_home')).winners).toEqual([]);
-  });
-  it('will not close a week early', async () => {
-    await expect(q('select private.close_week(private.week_of(now()))')).rejects.toThrow('week_still_open');
+    expect((await rpc(anon, 'health')).prize_overdue).toBe(true);
+    await q('select private.save_prize_result()'); await rpc(vs[4].c, 'cast_vote', { p_app: ids.A }); await q('select private.save_prize_result()');
+    expect(await q('select app_name n, rank, votes from prize_result order by rank')).toEqual([{ n: 'App B', rank: 1, votes: 2 }, { n: 'App A', rank: 2, votes: 2 }, { n: 'App C', rank: 3, votes: 1 }]);
+    expect((await rpc(a.c, 'admin_overview')).prize[0].app).toBe('App B');
+    expect((await rpc(anon, 'health')).prize_overdue).toBe(false);
+    expect((await rpc(anon, 'site_state')).prize_open).toBe(false);
   });
 });
 
@@ -128,7 +119,7 @@ describe('privacy and permissions', () => {
     const v = await user(); const z = crypto.randomUUID();
     const calls: [string, object][] = [['admin_overview', {}], ['admin_review', { p_id: z, p_action: 'approve' }], ['admin_edit_app', { p_id: z, p: {} }],
       ['admin_block', { p_user: z, p_on: true }], ['admin_votes', { p_app: z }], ['admin_resolve', { p_kind: 'flag', p_id: 1 }],
-      ['admin_settings', { p_first_week: '2027-01-08', p_new_year: true, p_open: true }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
+      ['admin_settings', { p_open: true }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
     for (const [f, a] of calls) for (const c of [anon, v.c]) await expect(rpc(c, f, a), f).rejects.toMatchObject({ code: '42501' });
   });
   it('never shows emails or private choices in public answers', async () => {
@@ -176,21 +167,18 @@ describe('submitting and approving', () => {
     expect((await rpc(o.c, 'submit_app', { p: form(o.id, { name: '  Nice\u202E \u200Bapp\n ' }) })).ok).toBe(true);
     expect((await q('select name from apps'))[0].name).toBe('Nice app');
   });
-  it('approves, gives First 50 once, makes a profile, and waits for the chosen Friday', async () => {
-    const [a, o] = [await admin(), await user()];
-    await q(`update settings set next_first50 = 50`);
+  it('goes live the moment it is approved, with its own address, profile and island badge', async () => {
+    const [a, o, v] = [await admin(), await user(), await user()];
     const mk = async (x = {}) => (await rpc(o.c, 'submit_app', { p: form(o.id, x) })).id;
     const [x, y] = [await mk({ island: 'HDh. Kulhudhuffushi' }), await mk()];
-    expect((await rpc(a.c, 'admin_review', { p_id: x, p_action: 'approve', p_week: '2027-01-01' })).error).toBe('week_passed');
-    expect((await rpc(a.c, 'admin_review', { p_id: x, p_action: 'approve', p_week: '2027-01-09' })).error).toBe('pick_a_friday');
-    expect(await rpc(a.c, 'admin_review', { p_id: x, p_action: 'approve', p_week: '2027-01-08' })).toMatchObject({ ok: true, slug: 'test-app' });
-    expect((await rpc(a.c, 'admin_review', { p_id: y, p_action: 'approve', p_week: '2027-01-08' })).slug).toBe('test-app-2');
-    expect(await q('select kind from badges order by kind')).toEqual([{ kind: 'first-50' }, { kind: 'island' }]);
-    expect((await rpc(anon, 'site_state')).first50).toBe(50);
-    expect(await rpc(anon, 'get_app', { p_slug: 'test-app' })).toBeNull();
     expect((await rpc(anon, 'get_home')).apps).toEqual([]);
-    await rpc(a.c, 'admin_review', { p_id: x, p_action: 'hide' });
+    expect(await rpc(a.c, 'admin_review', { p_id: x, p_action: 'approve' })).toMatchObject({ ok: true, slug: 'test-app' });
+    expect((await rpc(a.c, 'admin_review', { p_id: y, p_action: 'approve' })).slug).toBe('test-app-2');
+    expect((await rpc(anon, 'get_app', { p_slug: 'test-app' })).badges).toEqual([{ kind: 'island', label: 'HDh. Kulhudhuffushi' }]);
+    expect((await rpc(v.c, 'cast_vote', { p_app: x })).ok).toBe(true);
+    await rpc(a.c, 'admin_review', { p_id: x, p_action: 'hide' }); expect(await rpc(anon, 'get_app', { p_slug: 'test-app' })).toBeNull();
     expect((await rpc(a.c, 'admin_review', { p_id: x, p_action: 'approve' })).ok).toBe(true);
+    expect((await rpc(anon, 'get_app', { p_slug: 'test-app' })).votes).toBe(1);
     expect((await rpc(o.c, 'submit_app', { p: form(o.id), p_id: x })).error).toBe('not_editable');
   });
   it('drops an app from Top 10 when it falls out', async () => {
@@ -215,9 +203,9 @@ describe('submitting and approving', () => {
     expect((await rpc(a.c, 'admin_overview')).flags).toHaveLength(2);
     expect((await q('select vote_count from apps'))[0].vote_count).toBe(65);
   });
-  it('takes nominations and reports from guests', async () => {
+  it('takes reports from guests, and keeps the nomination form shut', async () => {
     const o = await user(); const app = await liveApp(o);
-    expect((await rpc(anon, 'nominate', { p_name: 'Someone', p_link: '', p_why: 'They built a great thing.', p_self: false })).ok).toBe(true);
+    await expect(rpc(anon, 'nominate', { p_name: 'Someone', p_link: '', p_why: 'They built a great thing.', p_self: false })).rejects.toMatchObject({ code: '42501' });
     expect((await rpc(anon, 'report_app', { p_app: app, p_reason: 'broken', p_details: '' })).ok).toBe(true);
     expect((await rpc(anon, 'report_app', { p_app: app, p_reason: 'zzz', p_details: '' })).error).toBe('invalid');
   });

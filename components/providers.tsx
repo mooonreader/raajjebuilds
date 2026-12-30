@@ -8,7 +8,7 @@ import type { Me } from '@/lib/types';
 import { androidIntent, isAndroid, isInApp } from '@/lib/inapp';
 
 type Pending = { id: string; name: string; at: number };
-type VoteState = { voted: boolean; votes: number; week_votes: number };
+type VoteState = { voted: boolean; votes: number };
 type Ctx = {
   t: Dict; lang: Lang; me: Me | null; ready: boolean; toast: (m: string) => void; signIn: (vote?: { id: string; name: string }) => void;
   vote: (app: { id: string; name: string }, on: boolean) => Promise<boolean>; results: Record<string, VoteState>;
@@ -32,7 +32,7 @@ export function Providers({ children, t, lang }: { children: ReactNode; t: Dict;
     try {
       const r = await call<{ ok: boolean; error?: string } & VoteState>(on ? 'cast_vote' : 'remove_vote', { p_app: app.id });
       if (!r.ok) { toast(t.errors[r.error ?? ''] ?? t.errors.offline); return r.error ?? 'error'; }
-      setResults((s) => ({ ...s, [app.id]: { voted: r.voted, votes: r.votes, week_votes: r.week_votes } }));
+      setResults((s) => ({ ...s, [app.id]: { voted: r.voted, votes: r.votes } }));
       setMe((m) => m && { ...m, voted: on ? [...new Set([...m.voted, app.id])] : m.voted.filter((x) => x !== app.id) });
       toast(on ? fill(t.vote.thanks, { app: app.name }) : t.vote.removed);
       return null;
