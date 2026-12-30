@@ -46,6 +46,7 @@ export default async function Layout({ children, params }: { children: ReactNode
               {[['/about', t.nav.about], ['/rules', t.footer.rules], ['/privacy', t.footer.privacy], ['/terms', t.footer.terms], ['/contact', t.footer.contact], ...(ads_on ? [['/advertise', t.footer.ads]] : [])].map(([h, l]) => <Link key={h} href={h} className="flex min-h-11 items-center hover:underline">{l}</Link>)}
             </nav>
           </div>
+          <p className="wrap pb-10 text-sm opacity-80">{t.footer.disclaimer} <Link href="/contact" className="underline">{t.footer.message}</Link> {t.footer.takedown}</p>
         </footer>
       </body>
     </html>

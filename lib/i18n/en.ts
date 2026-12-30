@@ -2,7 +2,8 @@ export const en = {
   tagline: 'See what Raajje is building.',
   description: 'Apps and websites made by Maldivians, all in one place. Try them, and vote for the ones you like.',
   nav: { home: 'Home', ranking: 'All apps', about: 'About', map: 'Map', launch: 'Add your app', signIn: 'Sign in', account: 'My account', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
-  footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team. Works on our machine. Fuelled by coffee, short eats and a deadline we picked ourselves.' },
+  footer: { rules: 'Voting rules', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', ads: 'Advertise', line: 'Made in the Maldives by the RaajjeBuilds team. Works on our machine. Fuelled by coffee, short eats and a deadline we picked ourselves.',
+    disclaimer: 'We’re not affiliated with the apps listed here. “Spotted” means we found it online. If it’s yours, claim it on its page, or', message: 'message us', takedown: 'and we’ll take it down.' },
   home: {
     intro: 'Apps and websites by Maldivians, in one place. Previously kept in fourteen Viber groups and somebody’s cousin’s phone.',
     keys: { escape: 'No escape. Only apps.', tab: 'You have 47 tabs open. We’re honoured to be one.', shift: 'SHIP IT. Sorry, we meant shift.', control: 'Nobody is in control. We checked.', any: 'You found it. Psst: now type DARK. Then MAS.', dark: 'Now it runs 20% faster.', mas: 'Fish delivery.' } as Record<string, string>,
