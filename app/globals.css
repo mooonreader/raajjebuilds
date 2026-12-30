@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+
+/* The look comes from laajehun: lacquer turned in bands of black, red, yellow and green. */
+@theme {
+  --color-ink: #17120e;
+  --color-coal: #2a231d;
+  --color-paper: #ffffff;
+  --color-wash: #f2f1ee;
+  --color-line: #d9d6d0;
+  --color-mute: #635c54;
+  --color-red: #bf1420;
+  --color-gold: #ffc310;
+  --color-green: #00614a;
+  --font-text: var(--f-text), var(--f-thaana), system-ui, sans-serif;
+  --font-display: var(--f-display), var(--f-thaana), system-ui, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+@layer base {
+  html { font-family: var(--font-text); color: var(--color-ink); background: var(--color-paper); -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  body { font-size: 1.0625rem; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+  h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance; }
+  [lang='dv'] :is(h1, h2, h3, .display, body) { letter-spacing: 0; line-height: 1.6; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--color-gold); border-radius: 4px; }
+  .on-dark :focus-visible { outline-color: var(--color-gold); box-shadow: none; }
+  button, [role='button'], summary, select, label { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  dialog { margin: auto; }
+  dialog::backdrop { background: rgb(23 18 14 / 0.7); }
+  .num { font-variant-numeric: tabular-nums; }
+}
+@layer components {
+  .wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .625rem 1.25rem; font-weight: 700; border-radius: 4px; text-align: center; transition: transform .12s, background-color .15s; }
+  .btn:active { transform: translateY(2px); }
+  .btn-gold { background: var(--color-gold); color: var(--color-ink); }
+  .btn-gold:hover { background: #ffd34d; }
+  .btn-ink { background: var(--color-ink); color: #fff; }
+  .btn-ink:hover { background: var(--color-coal); }
+  .btn-line { border: 2px solid currentColor; }
+  .btn-line:hover { background: rgb(127 120 110 / .15); }
+  .btn:disabled { opacity: .55; }
+  .field { width: 100%; min-height: 3rem; border: 2px solid var(--color-ink); border-radius: 4px; background: #fff; color: var(--color-ink); padding: .625rem .75rem; font-size: 1.0625rem; }
+  .field[aria-invalid='true'] { border-color: var(--color-red); box-shadow: 0 0 0 1px var(--color-red); }
+  .hint { color: var(--color-mute); font-size: .9375rem; }
+  .bad { color: var(--color-red); font-weight: 600; font-size: .9375rem; }
+  .link { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+  .prose { max-width: 42rem; }
+  .prose h2 { font-size: 1.375rem; margin: 2.25rem 0 .5rem; letter-spacing: -.02em; }
+  .prose p, .prose ul, .prose ol { margin-top: .75rem; }
+  .prose ul { list-style: square; padding-inline-start: 1.25rem; }
+  .prose ol { list-style: decimal; padding-inline-start: 1.5rem; }
+  .prose li + li { margin-top: .375rem; }
+  .prose a { text-decoration: underline; text-underline-offset: .2em; }
+}
+
+/* Turned bands, thick to thin */
+.bands { height: 40px; background: linear-gradient(var(--color-red) 0 16px, var(--color-ink) 16px 19px, var(--color-gold) 19px 28px, var(--color-ink) 28px 31px, var(--color-green) 31px 36px, var(--color-ink) 36px 38px, var(--color-gold) 38px 40px); }
+.bands-sm { height: 12px; background: linear-gradient(var(--color-red) 0 5px, var(--color-ink) 5px 6px, var(--color-gold) 6px 9px, var(--color-ink) 9px 10px, var(--color-green) 10px 12px); }
+
+/* Vote: a lacquer lid. Empty ring, then the bands spin out. */
+.lid { position: relative; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; border: 3px solid currentColor; font-family: var(--font-display); font-weight: 800; font-size: 1.125rem; letter-spacing: -.03em; transition: transform .15s; }
+.lid.big { width: 5.5rem; height: 5.5rem; font-size: 1.625rem; border-width: 4px; }
+.lid:hover { transform: scale(1.06); }
+.lid:active { transform: scale(.92); }
+.lid[aria-pressed='true'] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); box-shadow: inset 0 0 0 3px var(--color-ink), inset 0 0 0 6px var(--color-gold), inset 0 0 0 7px var(--color-ink), inset 0 0 0 9px var(--color-green), 0 0 0 2px #fff; }
+.lid i { position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; opacity: 0; border: 5px solid var(--color-gold); }
+.lid i:nth-of-type(2) { border-color: var(--color-red); }
+.lid i:nth-of-type(3) { border-color: var(--color-green); }
+.lid.pop { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.lid.pop i { animation: ring .75s ease-out both; }
+.lid.pop i:nth-of-type(2) { animation-delay: .09s; }
+.lid.pop i:nth-of-type(3) { animation-delay: .18s; }
+.lid.pop b { animation: up .35s cubic-bezier(.2, 1.4, .4, 1); }
+.lid b { font-weight: inherit; }
+@keyframes pop { 0% { transform: scale(.8) } 55% { transform: scale(1.14) } 100% { transform: scale(1) } }
+@keyframes ring { 0% { opacity: 1; transform: scale(.9) } 100% { opacity: 0; transform: scale(2.3); border-width: 1px } }
+@keyframes up { 0% { transform: translateY(70%); opacity: 0 } 100% { transform: none; opacity: 1 } }
+
+.toast { animation: up .3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .lid:hover, .lid:active { transform: none; }
+}

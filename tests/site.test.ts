@@ -1,0 +1,141 @@
+import { chromium, devices, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { admin, db, liveApp, q, reset, user, type User } from './helpers';
+import { cookiesFor } from './session.mjs';
+
+const BASE = 'http://localhost:3000';
+let b: Browser, owner: User, app: string, slug: string;
+const as = async (u: User | null, device = 'iPhone 14', ua?: string) => {
+  const { defaultBrowserType: _, ...d } = devices[device];
+  const c = await b.newContext({ ...d, ...(ua ? { userAgent: ua } : {}) });
+  if (u) await c.addCookies(await cookiesFor(u.email));
+  return c;
+};
+const open = async (c: BrowserContext, path: string) => { const p = await c.newPage(); await p.goto(BASE + path); return p; };
+const votes = async (id = app) => (await q('select vote_count n from apps where id=$1', [id]))[0].n;
+const png = (w = 900, h = 1800) => sharp({ create: { width: w, height: h, channels: 3, background: '#0b5fff' } }).png().toBuffer();
+const says = (p: Page, t: string | RegExp) => p.getByText(t).first().waitFor({ timeout: 8000 });
+
+beforeAll(async () => {
+  await reset(); b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  owner = await user('owner'); app = await liveApp(owner, 'Live App'); slug = (await q('select slug from apps'))[0].slug;
+});
+afterAll(async () => { await b.close(); await reset(); await db.end(); });
+
+describe('voting on a phone', () => {
+  for (const device of ['iPhone 14', 'Pixel 7']) it(`votes, keeps the vote after a reload, and takes it back (${device} size)`, async () => {
+    const c = await as(await user(), device), p = await open(c, `/apps/${slug}`), before = await votes();
+    await p.getByRole('button', { name: /^Vote for Live App/ }).tap();
+    await says(p, 'Your vote for Live App is counted.');
+    expect(await votes()).toBe(before + 1);
+    await p.reload();
+    const undo = p.getByRole('button', { name: /^Remove your vote/ }); await undo.waitFor(); await undo.tap();
+    await says(p, 'Vote removed.'); expect(await votes()).toBe(before); await c.close();
+  });
+  it('asks a guest to sign in, then finishes the same vote afterwards', async () => {
+    const c = await as(null), p = await open(c, `/apps/${slug}`), u = await user(), before = await votes();
+    await p.getByRole('button', { name: /^Vote for Live App/ }).tap();
+    await says(p, 'Sign in to vote for Live App');
+    const go = p.waitForRequest((r) => r.url().includes('/auth/v1/authorize'));
+    await p.getByRole('button', { name: 'Continue with Google' }).tap();
+    const url = new URL((await go).url());
+    expect(url.searchParams.get('provider')).toBe('google');
+    expect(url.searchParams.get('redirect_to')).toBe(`${BASE}/auth/callback?next=${encodeURIComponent(`/apps/${slug}`)}`);
+    await c.addCookies(await cookiesFor(u.email));
+    const back = await open(c, `/apps/${slug}`);
+    await says(back, 'Your vote for Live App is counted.'); expect(await votes()).toBe(before + 1); await c.close();
+  });
+  it('shows builders a clear message for their own app', async () => {
+    const c = await as(owner), p = await open(c, `/apps/${slug}`);
+    await p.locator('.lid[aria-disabled=true]').tap({ force: true }); await says(p, 'This is your app, so you can’t vote for it.'); await c.close();
+  });
+  it('explains when the connection drops', async () => {
+    const c = await as(await user()), p = await open(c, `/apps/${slug}`); await p.waitForLoadState('networkidle'); await c.setOffline(true);
+    await p.getByRole('button', { name: /^Vote for/ }).tap(); await says(p, /couldn’t reach the site/); await c.close();
+  });
+});
+
+describe('inside TikTok and Instagram', () => {
+  it.each([
+    ['TikTok on Android', 'Mozilla/5.0 (Linux; Android 13; SM-A135F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36 trill_2023 BytedanceWebview/d8a21c6', true],
+    ['Instagram on Android', 'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/121.0 Mobile Safari/537.36 Instagram 314.0', true],
+    ['TikTok on iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_33.0.0 BytedanceWebview/d8a21c6', false],
+    ['Instagram on iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 312.0', false],
+  ])('%s: shows "Open in your browser" and no Google button', async (_n, ua, android) => {
+    const c = await as(null, 'iPhone 14', ua), p = await open(c, `/apps/${slug}`);
+    await p.getByRole('button', { name: /^Vote for/ }).tap(); await says(p, 'Open in your browser');
+    expect(await p.getByRole('button', { name: 'Continue with Google' }).count()).toBe(0);
+    if (android) expect(await p.getByRole('link', { name: 'Open in browser' }).getAttribute('href')).toMatch(/^intent:\/\/localhost.*scheme=http;/);
+    else await says(p, /Open in browser/);
+    await p.getByRole('button', { name: 'Copy link' }).last().waitFor(); await c.close();
+  });
+});
+
+describe('submitting, approving and deleting', () => {
+  it('goes from an empty form to a live app, with a draft that survives', async () => {
+    const u = await user('newbuilder'), a = await admin(), c = await as(u, 'Pixel 7'); let p = await open(c, '/submit');
+    await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, 'Add your app’s name (2 to 50 letters).'); await says(p, 'Add a logo.');
+    await p.getByLabel('App name').fill('Draft App'); await p.getByLabel('Link', { exact: false }).first().fill('example.com/app'); await p.waitForTimeout(600);
+    await p.reload(); expect(await p.getByLabel('App name').inputValue()).toBe('Draft App');
+    await p.getByLabel('What is it, in one line?').fill('A small app made for this test'); await p.getByLabel('Why I built this').fill('<b>I wanted</b> to see the whole thing work.');
+    await p.getByLabel('Category').selectOption('tools');
+    await p.getByTestId('logo').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') }); await says(p, /isn’t a picture we can use/);
+    await p.getByTestId('logo').setInputFiles({ name: 'l.png', mimeType: 'image/png', buffer: await png(600, 600) });
+    await p.route('**/api/upload**', (r) => r.abort(), { times: 1 });
+    await p.getByTestId('shots').setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: await png() }); await says(p, /didn’t upload/);
+    await p.getByRole('button', { name: 'Try again' }).tap(); await p.waitForFunction(() => document.querySelectorAll('form img').length === 2);
+    await p.getByLabel('Your name or team name').fill('Draft Builder'); await p.getByLabel('Your island').fill('K. Malé');
+    await p.getByLabel('I built this or have permission').check(); await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, 'Got it. Thank you.');
+    const [row] = await q(`select * from apps where name='Draft App'`);
+    expect(row).toMatchObject({ status: 'pending', url: 'https://example.com/app', island: 'K. Malé' });
+    const img = `${BASE}/img/${row.logo}`; expect((await fetch(img)).status).toBe(404);
+    expect((await fetch(`${BASE}/share/app/draft-app`)).status).toBe(404);
+
+    const ac = await as(a), ap = await open(ac, '/admin'); const ok = ap.getByRole('button', { name: 'Approve' });
+    expect(await ok.isDisabled()).toBe(true); await ap.getByLabel(/I opened it/).check(); await ap.locator('article select').selectOption({ index: 0 });
+    await ok.tap(); await says(ap, 'Draft App is approved.'); await ac.close();
+    p = await open(c, '/apps/draft-app'); await says(p, 'Draft Builder'); expect(await p.locator('article b').count()).toBe(1); // only the vote number: typed <b> stays text
+    const r = await fetch(img); expect(r.status).toBe(200); expect(r.headers.get('cache-control')).toContain('public');
+    const meta = await p.locator('meta[property="og:image"]').getAttribute('content'); expect(meta).toBe(`${BASE}/share/app/draft-app`);
+    const pre = await fetch(meta!); expect(pre.headers.get('content-type')).toBe('image/jpeg'); expect((await pre.arrayBuffer()).byteLength).toBeLessThan(250_000);
+
+    p = await open(c, '/account'); await p.getByRole('button', { name: 'Delete my account' }).tap(); await p.getByRole('button', { name: 'Yes, delete everything' }).tap();
+    await says(p, 'Your account and data are deleted.');
+    expect(await q('select 1 from auth.users where id=$1', [u.id])).toEqual([]); expect(await q(`select 1 from storage.objects where name like $1`, [u.id + '%'])).toEqual([]);
+    await c.close();
+  });
+  it('keeps the admin page shut to guests and normal users', async () => {
+    expect((await fetch(BASE + '/admin')).status).toBe(404);
+    const c = await as(await user()), p = await c.newPage(); expect((await p.goto(BASE + '/admin'))!.status()).toBe(404);
+    expect(await p.content()).not.toContain('To check'); expect((await c.request.post(BASE + '/api/revalidate', { headers: { origin: BASE } })).status()).toBe(403); await c.close();
+  });
+  it('refuses bad uploads and requests from other sites', async () => {
+    const c = await as(await user()), send = (data: Buffer, origin = BASE) => c.request.post(`${BASE}/api/upload?kind=shot`, { data, headers: { origin } });
+    expect((await send(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))).status()).toBe(415);
+    expect((await send(Buffer.alloc(4_100_000))).status()).toBe(413); expect((await send(await png(), 'https://evil.example')).status()).toBe(403);
+    expect((await fetch(`${BASE}/api/upload?kind=shot`, { method: 'POST', headers: { origin: BASE }, body: 'x' })).status).toBe(401);
+    expect((await c.request.post(`${BASE}/api/account/delete`, { headers: { origin: 'https://evil.example' } })).status()).toBe(403); await c.close();
+  });
+  it('never sends people to another site after sign-in', async () => {
+    for (const next of ['//evil.example', '/\\evil.example', 'https://evil.example', '/%2Fevil.example']) {
+      const r = await fetch(`${BASE}/auth/callback?next=${encodeURIComponent(next)}`, { redirect: 'manual' });
+      expect(new URL(r.headers.get('location')!).origin).toBe(BASE);
+    }
+  });
+});
+
+describe('every page', () => {
+  it('fits a small phone, has one main heading, no errors, and names every control', async () => {
+    const c = await as(null); await q(`select private.sync_public($1)`, [app]);
+    for (const path of ['/', '/ranking', '/ranking/tools', `/apps/${slug}`, '/builders/test-builder', '/submit', '/account', '/kon-app-eh', '/about', '/rules', '/privacy', '/terms', '/contact']) {
+      const p = await c.newPage(); const errs: string[] = []; p.on('pageerror', (e) => errs.push(String(e)));
+      await p.setViewportSize({ width: 340, height: 700 }); const r = await p.goto(BASE + path, { waitUntil: 'networkidle' }); expect(r!.status(), path).toBe(200);
+      const x = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('h1').length, title: document.title,
+        unnamed: [...document.querySelectorAll('button,a,input:not([hidden]),textarea,select')].filter((e) => !(e.textContent?.trim() || e.getAttribute('aria-label') || (e as HTMLInputElement).labels?.length)).length }));
+      expect(x, path).toMatchObject({ wide: 0, h1: 1, unnamed: 0 }); expect(errs, path).toEqual([]); await p.close();
+    }
+    await c.close();
+  });
+  it('shows a friendly page for a wrong address', async () => { const r = await fetch(BASE + '/apps/nope'); expect(r.status).toBe(404); expect(await r.text()).toContain('Nothing here'); expect((await fetch(BASE + '/dv')).status).toBe(404); });
+});
