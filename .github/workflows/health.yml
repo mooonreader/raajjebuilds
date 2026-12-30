@@ -10,7 +10,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Ask the site if it is well
-        env: { SITE_URL: '${{ vars.SITE_URL || 'https://raajjebuilds.vercel.app' }}' }
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://raajjebuilds.vercel.app' }}
         run: |
           curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors --max-time 20 "$SITE_URL/api/health"
           curl --fail --silent --show-error --output /dev/null --retry 3 --max-time 20 "$SITE_URL/"
