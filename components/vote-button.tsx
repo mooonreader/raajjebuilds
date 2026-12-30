@@ -13,7 +13,7 @@ export function VoteButton({ app, votes, scope, big }: { app: { id: string; name
   const n = r ? (scope === 'week' ? r.week_votes : r.votes) : votes;
   return (
     <div className="relative z-10 flex shrink-0 flex-col items-center gap-1">
-      <button type="button" aria-pressed={voted} aria-disabled={own} disabled={busy} className={`lid num ${big ? 'big' : ''} ${pop ? 'pop' : ''}`}
+      <button type="button" aria-pressed={voted} aria-disabled={own} disabled={busy} className={`lid num ${big ? 'big' : ''} ${pop ? 'pop' : ''} ${n > 999 ? 'many' : ''}`}
         aria-label={`${fill(voted ? t.vote.undo : t.vote.up, { app: app.name })}. ${n} ${n === 1 ? t.vote.one : t.vote.votes}`}
         onAnimationEnd={(e) => e.target === e.currentTarget && setTimeout(() => setPop(false), 500)}
         onClick={async () => {
@@ -22,7 +22,7 @@ export function VoteButton({ app, votes, scope, big }: { app: { id: string; name
           if (await vote(app, !voted) && !voted) setPop(true);
           setBusy(false);
         }}>
-        <i /><i /><i /><b key={n}>{n}</b>
+        <i /><i /><i /><b key={n}>{n > 9999 ? `${Math.floor(n / 1000)}k` : n}</b>
       </button>
       <span className="text-sm font-bold" aria-hidden="true">{voted ? t.vote.voted : t.vote.vote}</span>
     </div>

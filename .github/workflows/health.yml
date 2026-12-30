@@ -1,0 +1,17 @@
+# Checks the live site every hour. If it fails, GitHub emails the owner of this repository.
+name: Site health
+on:
+  schedule: [{ cron: '17 * * * *' }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site if it is well
+        env: { SITE_URL: '${{ vars.SITE_URL }}' }
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors --max-time 20 "$SITE_URL/api/health"
+          curl --fail --silent --show-error --output /dev/null --retry 3 --max-time 20 "$SITE_URL/"

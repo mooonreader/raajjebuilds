@@ -61,6 +61,8 @@
 /* Vote: a lacquer lid. Empty ring, then the bands spin out. */
 .lid { position: relative; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; border: 3px solid currentColor; font-family: var(--font-display); font-weight: 800; font-size: 1.125rem; letter-spacing: -.03em; transition: transform .15s; }
 .lid.big { width: 5.5rem; height: 5.5rem; font-size: 1.625rem; border-width: 4px; }
+.lid.many { font-size: .875rem; }
+.lid.big.many { font-size: 1.25rem; }
 .lid:hover { transform: scale(1.06); }
 .lid:active { transform: scale(.92); }
 .lid[aria-pressed='true'] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); box-shadow: inset 0 0 0 3px var(--color-ink), inset 0 0 0 6px var(--color-gold), inset 0 0 0 7px var(--color-ink), inset 0 0 0 9px var(--color-green), 0 0 0 2px #fff; }
