@@ -159,7 +159,7 @@ describe('privacy and permissions', () => {
     const v = await user(); const z = crypto.randomUUID();
     const calls: [string, object][] = [['admin_overview', {}], ['admin_review', { p_id: z, p_action: 'approve' }], ['admin_edit_app', { p_id: z, p: {} }],
       ['admin_block', { p_user: z, p_on: true }], ['admin_votes', { p_app: z }], ['admin_resolve', { p_kind: 'flag', p_id: 1 }],
-      ['admin_settings', { p_open: true }], ['admin_ad', { p_id: z, p_action: 'approve' }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'talent' }], ['log_error', { p_message: 'x', p_path: 'y' }]];
+      ['admin_settings', { p_open: true }], ['admin_ad', { p_id: z, p_action: 'approve' }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'talent' }], ['admin_spot', { p: {} }], ['admin_claims', {}], ['admin_claim', { p_id: 1, p_yes: true }], ['log_error', { p_message: 'x', p_path: 'y' }]];
     for (const [f, a] of calls) for (const c of [anon, v.c]) await expect(rpc(c, f, a), f).rejects.toMatchObject({ code: '42501' });
   });
   it('never shows emails or private choices in public answers', async () => {
@@ -191,6 +191,47 @@ describe('privacy and permissions', () => {
     expect((await q('select vote_count from apps'))[0].vote_count).toBe(0);
     await service.auth.admin.deleteUser(o.id);
     expect(await q('select id from apps')).toEqual([]);
+  });
+});
+
+describe('spotted apps', () => {
+  const spot = async (a: Awaited<ReturnType<typeof admin>>, o = {}) => {
+    const { permission: _, ...p } = form(a.id, { url: 'https://found.example.com/', source: 'https://news.example.com/story', screenshots: [], island: 'K. Malé', ...o });
+    return rpc(a.c, 'admin_spot', { p });
+  };
+  it('need approving, say where they came from, and have no builder page, badge or place on the shortlist', async () => {
+    const [a, v] = await Promise.all([admin(), user()]), { id } = await spot(a);
+    expect(await rpc(anon, 'get_ranking')).toEqual([]);
+    for (const url of ['http://www.found.example.com', 'https://FOUND.example.com/']) expect((await spot(a, { url })).error).toBe('duplicate');
+    expect((await spot(a, { url: 'https://other.example.com', source: 'javascript:1' })).error).toBe('invalid');
+    const { slug } = await rpc(a.c, 'admin_review', { p_id: id, p_action: 'approve' });
+    expect(await rpc(anon, 'get_app', { p_slug: slug })).toMatchObject({ spotted: true, handle: null, source: 'https://news.example.com/story', badges: [], island: 'K. Malé' });
+    expect(await q('select 1 from profiles')).toEqual([]);
+    expect((await rpc(v.c, 'cast_vote', { p_app: id })).ok).toBe(true);
+    await q(`insert into months (month) values ('2026-12-01')`); await q(`select private.fill_shortlist('2026-12-01')`);
+    expect(await q('select 1 from shortlist')).toEqual([]);
+  });
+  it('go to the builder once an admin agrees, and only then', async () => {
+    const [a, b, x] = await Promise.all([admin(), user('realbuilder'), user()]), { id } = await spot(a), { slug } = await rpc(a.c, 'admin_review', { p_id: id, p_action: 'approve' });
+    expect((await rpc(b.c, 'claim_app', { p_app: id, p_proof: 'short' })).error).toBe('invalid');
+    await expect(rpc(anon, 'claim_app', { p_app: id, p_proof: 'It is mine, really.' })).rejects.toMatchObject({ code: '42501' });
+    await rpc(b.c, 'cast_vote', { p_app: id }); await rpc(x.c, 'cast_vote', { p_app: id });
+    for (const u of [b, x]) expect((await rpc(u.c, 'claim_app', { p_app: id, p_proof: 'It is mine, really.' })).ok).toBe(true);
+    expect((await rpc(b.c, 'my_account')).apps).toEqual([]);
+    const list = await rpc(a.c, 'admin_claims'); expect(list).toHaveLength(2);
+    expect((await rpc(a.c, 'admin_claim', { p_id: list.find((c: { email: string }) => c.email === b.email).id, p_yes: true })).ok).toBe(true);
+    expect(await rpc(a.c, 'admin_claims')).toEqual([]);
+    expect(await rpc(anon, 'get_app', { p_slug: slug })).toMatchObject({ spotted: false, source: null, votes: 1, handle: 'test-builder' });
+    expect((await rpc(b.c, 'my_account')).apps).toHaveLength(1);
+    expect((await rpc(b.c, 'cast_vote', { p_app: id })).error).toBe('own_app');
+    expect((await rpc(x.c, 'claim_app', { p_app: id, p_proof: 'It is mine, really.' })).error).toBe('claimed');
+    expect(JSON.stringify(await rpc(anon, 'get_app', { p_slug: slug }))).not.toMatch(/realbuilder|really/);
+  });
+  it('can be taken down: anyone can ask, and the admin deletes it', async () => {
+    const a = await admin(), { id } = await spot(a); await rpc(a.c, 'admin_review', { p_id: id, p_action: 'approve' });
+    expect((await rpc(anon, 'report_app', { p_app: id, p_reason: 'remove', p_details: null })).ok).toBe(true);
+    expect((await rpc(a.c, 'admin_overview')).reports).toHaveLength(1);
+    expect(await rpc(a.c, 'delete_my_app', { p_id: id })).toHaveLength(1); expect(await q('select 1 from apps')).toEqual([]);
   });
 });
 

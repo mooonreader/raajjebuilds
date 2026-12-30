@@ -18,7 +18,7 @@ export const en = {
   errors: {
     login: 'Please sign in first.', slow_down: 'That’s a lot of tries. Wait a minute, then try again.', blocked: 'This account can’t vote or submit. Contact us if you think that’s a mistake.',
     not_live: 'This app isn’t open for votes right now.', own_app: 'This is your app, so you can’t vote for it.', offline: 'We couldn’t reach the site. Check your connection and try again.',
-    invalid: 'Something in the form isn’t right. Check the fields and try again.', images: 'Please add your logo and screenshots again.', permission: 'Please tick the permission box.', closed: 'Submissions are paused right now.', not_editable: 'This app can’t be edited any more. Contact us for changes.', signin: 'Sign-in didn’t finish. Please try again.',
+    invalid: 'Something in the form isn’t right. Check the fields and try again.', images: 'Please add your logo and screenshots again.', claimed: 'Someone already claimed this one. Write to us if that’s wrong.', permission: 'Please tick the permission box.', closed: 'Submissions are paused right now.', not_editable: 'This app can’t be edited any more. Contact us for changes.', signin: 'Sign-in didn’t finish. Please try again.',
   } as Record<string, string>,
   login: {
     title: 'Sign in', voteTitle: 'Sign in to vote for {app}', body: 'It takes one tap. We never show your email to anyone.', google: 'Continue with Google', github: 'Continue with GitHub',
@@ -39,6 +39,15 @@ export const en = {
     spot: 'Where should it go?', list: 'In the app list', listHint: 'After the fifth app, on the home page', app: 'On app pages', appHint: 'Under the app’s story',
     business: 'Business name', line: 'Your line', lineHint: 'What do you offer? Keep it short.', url: 'Link', logo: 'Logo', start: 'First day', weeks: 'How many weeks?', preview: 'This is how it will look',
     send: 'Send for approval', need: 'Fill in every box, add a logo and use a full link.', doneTitle: 'Got it.', done: 'We’ll check it and email you the price. Nothing runs, and you pay nothing, until you say yes.', signIn: 'Sign in so we know how to reach you.',
+  },
+  spotted: {
+    tag: 'Spotted', info: 'About this listing', title: 'Spotted by RaajjeBuilds',
+    body: 'We found {app} online and thought more people should see it. {builder} didn’t post it here. The name, logo and pictures belong to them.',
+    found: 'Where we found it', what: 'What it is', claim: 'This is mine', remove: 'Take it down',
+    claimTitle: 'Claim {app}', claimBody: 'It becomes your listing, and it can win app of the month.', claimSignIn: 'Sign in first, then tap the i again.',
+    proof: 'How can we tell it’s yours?', proofHint: 'For example: “I’ll message you from the app’s Instagram.”',
+    permission: 'I built this or have permission to post it.', send: 'Send claim', sent: 'Got it. We’ll check, then email you.',
+    removeTitle: 'Take down {app}', removeBody: 'Is it yours, and you’d rather not be here? No hard feelings.', why: 'How can we reach you? (optional)', removeSend: 'Ask to take it down', removed: 'Got it. We’ll take it down after a quick check.', back: 'Back',
   },
   report: {
     title: 'Report {app}', body: 'The team checks every report. The builder won’t see who sent it.', details: 'Anything we should know? (optional)', send: 'Send report', done: 'Thank you. We’ll check it.',

@@ -2,7 +2,7 @@ export type Badge = { kind: BadgeKind; label: string | null };
 export type BadgeKind = 'month-winner' | 'top-10' | 'island';
 export type Card = {
   id: string; slug: string; name: string; tagline: string; logo: string; category: string; builder: string;
-  island: string | null; votes: number; live_since: string; handle: string | null; rank?: number;
+  island: string | null; votes: number; live_since: string; handle: string | null; spotted: boolean; rank?: number;
 };
 export type State = { submissions_open: boolean; prize_open: boolean; ads_on: boolean; winner: { month: string; name: string; slug: string; builder: string } | null; live_apps: number };
 export type Ad = { business: string; line: string; url: string; logo: string };
@@ -10,7 +10,7 @@ export type Home = { state: State; apps: Card[]; ad: Ad | null };
 export type Socials = Partial<Record<'website' | 'instagram' | 'facebook' | 'x' | 'linkedin' | 'github' | 'tiktok', string>>;
 export type AppDetail = Card & {
   url: string; story: string; screenshots: string[]; socials: Socials; badges: Badge[];
-  rank: number;
+  rank: number; source: string | null;
 };
 export type Builder = { handle: string; name: string; island: string | null; socials: Socials; apps: (Card & { badges: Badge[] })[] };
 export type Me = { admin: boolean; blocked: boolean; handle: string | null; voted: string[]; owns: string[] };

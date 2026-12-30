@@ -128,6 +128,22 @@ describe('submitting, approving and deleting', () => {
     expect((await fetch(`${BASE}/embed/${slug}/month-winner`)).status).toBe(200); expect((await fetch(`${BASE}/share/badge/${slug}/month-winner`)).status).toBe(200);
     await q(`delete from months`); await c.close();
   });
+  it('adds spotted apps from a file, and hides claim and remove behind the i', async () => {
+    const a = await admin(), c = await as(a, 'Pixel 7'), p = await open(c, '/admin'), pic = `data:image/png;base64,${(await png(300, 300)).toString('base64')}`;
+    const one = { name: 'Found App', url: 'https://found.example.com', source: 'https://news.example.com/x', tagline: 'Something we came across', story: 'A small app that somebody made for their island.', category: 'tools', builder_name: 'Some Builder', logo: pic };
+    await p.getByRole('button', { name: /^Spotted/ }).tap();
+    await p.getByLabel('Add apps from a file').setInputFiles({ name: 'apps.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([one, one, { ...one, url: 'https://b.example.com', logo: 'nope' }])) });
+    await says(p, 'Added 1. They are in “To check”.'); await says(p, 'Found App: already here'); await says(p, 'Found App: picture missing');
+    await p.getByRole('button', { name: /^To check/ }).tap(); await p.getByLabel(/I opened it/).check(); await p.getByRole('button', { name: 'Approve and go live' }).tap(); await says(p, 'Found App is live.');
+    const g = await as(null, 'iPhone 14'), s = await open(g, '/apps/found-app'); await says(s, 'What it is'); expect(await s.getByText('Why I built this').count()).toBe(0); expect(await s.getByText('Take it down').count()).toBe(0);
+    const i = s.getByRole('button', { name: 'Spotted. About this listing' }); await i.focus(); await s.keyboard.press('Enter'); await says(s, /didn’t post it here/); expect(await s.getByRole('link', { name: 'Where we found it' }).getAttribute('href')).toBe('https://news.example.com/x');
+    await s.getByRole('button', { name: 'Take it down' }).tap(); await s.getByRole('button', { name: 'Ask to take it down' }).tap(); await says(s, /We’ll take it down/); await g.close();
+    const u = await user('claimer'), b = await as(u, 'Pixel 7'), m = await open(b, '/apps/found-app'); await m.getByRole('button', { name: /^Spotted/ }).tap(); await m.getByRole('button', { name: 'This is mine' }).tap();
+    await m.getByLabel(/How can we tell/).fill('I will message you from its Instagram.'); await m.getByLabel(/^I built this/).check(); await m.getByRole('button', { name: 'Send claim' }).tap(); await says(m, /We’ll check, then email you/);
+    p.on('dialog', (d) => d.accept()); await p.reload(); await p.getByRole('button', { name: 'Reports (1)' }).waitFor(); await p.getByRole('button', { name: 'Spotted (1)' }).tap(); await p.getByRole('button', { name: 'Yes, it’s theirs' }).tap(); await says(p, 'Found App is theirs now.');
+    await m.reload(); await says(m, 'Why I built this'); expect(await m.getByRole('button', { name: /^Spotted/ }).count()).toBe(0);
+    await m.goto(BASE + '/account'); await says(m, 'Found App'); await b.close(); await c.close(); await q(`delete from apps where name = 'Found App'`);
+  }, 90000);
   it('keeps ads hidden from visitors while in beta, and lets an admin try one from form to page', async () => {
     const a = await admin(), c = await as(a, 'Pixel 7'), guest = await as(null), g = await guest.newPage();
     expect((await g.goto(BASE + '/advertise'))!.status()).toBe(404); await g.goto(BASE); expect(await g.getByRole('link', { name: 'Advertise' }).count()).toBe(0);

@@ -1,11 +1,14 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { call, type Result } from '@/lib/supabase-browser';
+import { uploadImage } from '@/lib/image-client';
 import { AdSpot } from './ad';
 import { CATEGORIES, type Ad, type State } from '@/lib/types';
 import { Modal, useSite } from './providers';
 
-type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; talent: boolean; owner_blocked: boolean };
+type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; talent: boolean; owner_blocked: boolean; spotted: boolean; claimed_at: string | null; source_url: string | null };
+type Claim = { id: number; app: string; slug: string; url: string; source: string | null; email: string; proof: string; created_at: string };
+const free = (a: A) => a.spotted && !a.claimed_at;
 type Row = { id: number; app_id: string; app: string; slug: string; created_at: string };
 type Data = { state: State; apps: A[]; reports: (Row & { reason: string; details: string | null })[]; flags: (Row & { kind: string; detail: string })[]; blocked: { user_id: string; email: string; reason: string | null }[]; months: Month[]; ads: AdRow[]; counts: Record<string, number> };
 type AdRow = Ad & { id: string; email: string; spot: string; start_on: string; weeks: number; status: string; running: boolean };
@@ -36,7 +39,8 @@ export function Admin() {
   const [tab, setTab] = useState('To check');
   const [edit, setEdit] = useState<A | null>(null);
   const [voters, setVoters] = useState<{ name: string; list: Voter[] } | null>(null);
-  const load = useCallback(async () => { try { setD(await call<Data>('admin_overview')); setFail(false); } catch { setFail(true); } }, []);
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const load = useCallback(async () => { try { const [x, y] = await Promise.all([call<Data>('admin_overview'), call<Claim[]>('admin_claims')]); setD(x); setClaims(y); setFail(false); } catch { setFail(true); } }, []);
   useEffect(() => { load(); }, [load]);
   const run = async (fn: string, args: Record<string, unknown>, done: string) => {
     try {
@@ -51,7 +55,7 @@ export function Admin() {
   if (fail) return <div className="wrap py-16"><p>Couldn’t load.</p><button className="btn btn-ink mt-4" onClick={load}>Try again</button></div>;
   if (!d) return <p className="wrap py-16" role="status">Loading…</p>;
   const pending = d.apps.filter((a) => a.status === 'pending');
-  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Ads (beta)', d.ads.filter((x) => x.status === 'pending').length], ['Settings', null], ['Export', null]];
+  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Spotted', claims.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Ads (beta)', d.ads.filter((x) => x.status === 'pending').length], ['Settings', null], ['Export', null]];
   return (
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
@@ -61,7 +65,7 @@ export function Admin() {
         {tab === 'To check' && (pending.length ? pending.map((a) => <Review key={a.id} a={a} run={run} onEdit={() => setEdit(a)} />) : <p>Nothing to check. New apps show up here.</p>)}
         {tab === 'All apps' && d.apps.map((a) => (
           <div key={a.id} className="border-t border-line py-4">
-            <p><strong>{a.name}</strong> by {a.builder_name} ({a.email}){a.talent && ', open to offers'}</p>
+            <p><strong>{a.name}</strong> by {a.builder_name} ({free(a) ? 'spotted' : a.email}){a.talent && ', open to offers'}</p>
             <p className="num">{a.live ? 'live' : a.status}, {a.vote_count} votes</p>
             <p className="flex flex-wrap gap-x-5 font-semibold">
               {a.live && <a className="link min-h-11" href={`/apps/${a.slug}`}>View</a>}
@@ -69,11 +73,18 @@ export function Admin() {
               <button className="link min-h-11" onClick={() => openVoters(a.id, a.name)}>Votes</button>
               {a.status === 'approved' && <button className="link min-h-11" onClick={() => run('admin_review', { p_id: a.id, p_action: 'hide' }, 'Hidden.')}>Hide</button>}
               {a.status === 'hidden' && <button className="link min-h-11" onClick={() => run('admin_review', { p_id: a.id, p_action: 'approve' }, 'Showing again.')}>Show again</button>}
-              {!a.owner_blocked && <button className="link min-h-11 text-red" onClick={() => block(a.owner_id, a.builder_name)}>Block builder</button>}
+              {free(a) && <button className="link min-h-11 text-red" onClick={async () => { if (!window.confirm(`Delete ${a.name} and its pictures for good?`)) return; const r = await fetch(`/api/account/delete?app=${a.id}`, { method: 'POST' }).catch(() => null); toast(r?.ok ? 'Deleted.' : 'Didn’t work. Only the admin account that added it can delete it.'); load(); }}>Delete</button>}
+              {!a.owner_blocked && !free(a) && <button className="link min-h-11 text-red" onClick={() => block(a.owner_id, a.builder_name)}>Block builder</button>}
             </p>
           </div>
         ))}
-        {tab === 'Reports' && (d.reports.length ? d.reports.map((r) => <Item key={r.id} title={`${r.app}: ${r.reason}`} body={r.details} at={r.created_at}><a className="link min-h-11" href={`/apps/${r.slug}`}>View app</a><button className="link min-h-11" onClick={() => run('admin_review', { p_id: r.app_id, p_action: 'hide' }, 'Hidden.')}>Hide app</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'report', p_id: r.id }, 'Done.')}>Mark as dealt with</button></Item>) : <p>No open reports.</p>)}
+        {tab === 'Spotted' && <>
+          <p className="max-w-prose">Apps the team found. Claims from builders show up here. An app can’t win app of the month until it’s claimed.</p>
+          <SpotFile done={load} />
+          {claims.map((c) => <Item key={c.id} title={`${c.email} says ${c.app} is theirs`} body={c.proof} at={c.created_at}><a className="link min-h-11" href={`/apps/${c.slug}`}>View</a><a className="link min-h-11" href={c.source ?? c.url} target="_blank" rel="noopener noreferrer nofollow">Where we found it</a><a className="link min-h-11" href={`mailto:${c.email}`}>Email them</a><button className="link min-h-11" onClick={() => { if (window.confirm(`Hand ${c.app} to ${c.email}? Only do this once you’re sure it’s theirs.`)) run('admin_claim', { p_id: c.id, p_yes: true }, `${c.app} is theirs now.`); }}>Yes, it’s theirs</button><button className="link min-h-11 text-red" onClick={() => run('admin_claim', { p_id: c.id, p_yes: false }, 'Claim closed.')}>Not theirs</button></Item>)}
+          {!claims.length && <p className="mt-6">No claims waiting.</p>}
+        </>}
+        {tab === 'Reports' && (d.reports.length ? d.reports.map((r) => <Item key={r.id} title={`${r.app}: ${r.reason === 'remove' ? 'asks to take it down' : r.reason}`} body={r.details} at={r.created_at}><a className="link min-h-11" href={`/apps/${r.slug}`}>View app</a><button className="link min-h-11" onClick={() => run('admin_review', { p_id: r.app_id, p_action: 'hide' }, 'Hidden.')}>Hide app</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'report', p_id: r.id }, 'Done.')}>Mark as dealt with</button></Item>) : <p>No open reports.</p>)}
         {tab === 'Suspicious votes' && (d.flags.length ? d.flags.map((f) => <Item key={f.id} title={`${f.app}: ${f.kind === 'spike' ? 'sudden jump' : 'many new accounts'}`} body={`${f.detail}. This can be normal after a popular video. Look at the votes before acting.`} at={f.created_at}><button className="link min-h-11" onClick={() => openVoters(f.app_id, f.app)}>See votes</button><button className="link min-h-11" onClick={() => run('admin_resolve', { p_kind: 'flag', p_id: f.id }, 'Done.')}>Looks fine</button></Item>) : <p>Nothing suspicious.</p>)}
         {tab === 'App of the month' && (d.months.length ? d.months.map((m) => <MonthBoard key={m.month} m={m} run={run} />) : <p>When a month ends, its ten most voted apps show up here for you to score.</p>)}
         {tab === 'Ads (beta)' && <>
@@ -134,7 +145,8 @@ function Review({ a, run, onEdit }: { a: A; run: (f: string, p: Record<string, u
       <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/img/${a.logo}`} alt="" className="size-20 rounded-[22%] border-2 border-ink object-cover" /><div className="min-w-0"><h2 className="text-2xl">{a.name}</h2><p>{a.tagline}</p></div></div>
-      <p className="mt-3">By <strong>{a.builder_name}</strong> ({a.email}){a.island && `, ${a.island}`}. {a.category}. Sent {when(a.created_at)}.</p>
+      <p className="mt-3">By <strong>{a.builder_name}</strong> ({free(a) ? 'spotted by us' : a.email}){a.island && `, ${a.island}`}. {a.category}. Sent {when(a.created_at)}.</p>
+      {free(a) && a.source_url && <p className="mt-1">Found at <a className="link" href={a.source_url} target="_blank" rel="noopener noreferrer nofollow">{a.source_url}</a></p>}
       <p className="mt-3 max-w-prose whitespace-pre-line">{a.story}</p>
       <div className="mt-4 flex gap-3 overflow-x-auto">{a.screenshots.map((s) => <a key={s} href={`/img/${s}`} target="_blank" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/img/${s}`} alt="Screenshot" className="h-56 w-auto border border-ink" /></a>)}</div>
       {Object.entries(a.socials).map(([k, v]) => <p key={k} className="mt-1">{k}: <a className="link" href={v} target="_blank" rel="noopener noreferrer nofollow">{v}</a></p>)}
@@ -146,8 +158,9 @@ function Review({ a, run, onEdit }: { a: A; run: (f: string, p: Record<string, u
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-6 accent-green" checked={safe} onChange={(e) => setSafe(e.target.checked)} />I opened it. It works, it’s safe, and it matches the description.</label>
         <p className="mt-4 font-bold">2. Put it on the site</p>
         <p className="mt-4 flex flex-wrap gap-3"><button className="btn btn-green" disabled={!safe} onClick={() => run('admin_review', { p_id: a.id, p_action: 'approve' }, `${a.name} is live.`)}>Approve and go live</button><button className="btn btn-line" onClick={onEdit}>Edit first</button></p>
-        <p className="mt-5 font-bold">Or send it back</p>
-        <input className="field mt-1" value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} placeholder="What should they fix? They will see this." /><button className="btn btn-line mt-3" disabled={why.trim().length < 5} onClick={() => run('admin_review', { p_id: a.id, p_action: 'reject', p_reason: why }, 'Sent back.')}>Reject with this reason</button>
+        {!free(a) && <><p className="mt-5 font-bold">Or send it back</p>
+        <input className="field mt-1" value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} placeholder="What should they fix? They will see this." /><button className="btn btn-line mt-3" disabled={why.trim().length < 5} onClick={() => run('admin_review', { p_id: a.id, p_action: 'reject', p_reason: why }, 'Sent back.')}>Reject with this reason</button></>}
+        {free(a) && <button className="link mt-3 min-h-11" onClick={() => run('admin_review', { p_id: a.id, p_action: 'reject', p_reason: 'Not right for the site' }, 'Skipped.')}>Skip this one</button>}
       </div>
     </article>
   );
@@ -167,6 +180,26 @@ function Edit({ a, onClose, save }: { a: A; onClose: () => void; save: (p: Recor
       </form>
     </Modal>
   );
+}
+
+type Found = { name: string; url: string; source: string; tagline: string; story: string; category: string; builder_name: string; island?: string; socials?: Record<string, string>; logo: string; screenshots?: string[] };
+/** Adds a list of found apps in one go. Pictures travel inside the file as data: addresses and go through the same checks as any upload. */
+function SpotFile({ done }: { done: () => Promise<void> }) {
+  const [log, setLog] = useState<string[]>([]), [busy, setBusy] = useState(false);
+  const send = async (f: File) => {
+    setBusy(true); setLog([]); let ok = 0; const say = (s: string) => setLog((l) => [...l, s]);
+    try {
+      const pic = async (u: string, kind: 'logo' | 'shot') => { if (!u.startsWith('data:image/')) throw new Error('picture missing'); const [h, b] = u.split(','); return uploadImage(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], kind, { type: h.slice(5).split(';')[0] }), kind); };
+      for (const a of JSON.parse(await f.text()) as Found[]) try {
+        const logo = await pic(a.logo, 'logo'), screenshots: string[] = []; for (const s of a.screenshots ?? []) screenshots.push(await pic(s, 'shot'));
+        const r = await call<Result>('admin_spot', { p: { ...a, logo, screenshots } });
+        if (r.ok) ok++; else say(`${a.name}: ${r.error === 'duplicate' ? 'already here' : r.error}`);
+      } catch (e) { say(`${a.name}: ${e instanceof Error ? e.message : 'failed'}`); }
+      say(`Added ${ok}. They are in “To check”.`);
+    } catch { say('That file can’t be read.'); }
+    await done(); setBusy(false);
+  };
+  return <div className="mt-5"><label className="btn btn-line">{busy ? 'Adding…' : 'Add apps from a file'}<input type="file" accept="application/json,.json" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) send(f); }} /></label><div role="status">{log.map((l) => <p key={l}>{l}</p>)}</div></div>;
 }
 
 function csv(name: string, rows: Record<string, unknown>[]) {

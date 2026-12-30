@@ -12,7 +12,7 @@ export function AppRow({ app, t, slide }: { app: Card; t: Dict; slide?: boolean 
         <div className="min-w-0">
           <h3 className="text-xl md:text-2xl"><Link href={`/apps/${app.slug}`} className="after:absolute after:inset-0 hover:underline">{app.name}</Link></h3>
           <p className="mt-0.5">{app.tagline}</p>
-          <p className="mt-0.5 text-[.9375rem] text-mute">{t.vote.by} {app.builder}{app.island ? `, ${app.island}` : ''}</p>
+          <p className="mt-0.5 text-[.9375rem] text-mute">{t.vote.by} {app.builder}{app.island ? `, ${app.island}` : ''}{app.spotted && <span className="ms-2 whitespace-nowrap rounded border border-line px-1.5 text-xs">{t.spotted.tag}</span>}</p>
         </div>
         <VoteButton app={{ id: app.id, name: app.name }} votes={app.votes} />
       </div>

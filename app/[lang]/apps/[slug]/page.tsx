@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/components/app-row';
 import { Report, Share } from '@/components/app-actions';
+import { Spotted } from '@/components/spotted';
 import { BadgeKey } from '@/components/badge';
 import { Socials } from '@/components/socials';
 import { VoteButton } from '@/components/vote-button';
@@ -35,7 +36,7 @@ export default async function AppPage({ params }: P) {
         <div className="wrap grid gap-8 py-10 md:grid-cols-[1fr_auto] md:items-center md:py-16">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
             <Logo path={a.logo} eager className="size-24 md:size-40" />
-            <div className="min-w-0"><h1 className="text-5xl md:text-7xl">{a.name}</h1><p className="mt-3 max-w-xl text-xl">{a.tagline}</p></div>
+            <div className="min-w-0"><h1 className="text-5xl md:text-7xl">{a.name}</h1><p className="mt-3 max-w-xl text-xl">{a.tagline}</p>{a.spotted && <Spotted app={{ id: a.id, name: a.name, builder: a.builder, source: a.source }} />}</div>
           </div>
           <div className="flex items-center gap-6 md:flex-col">
             <VoteButton big votes={a.votes} app={{ id: a.id, name: a.name }} />
@@ -46,16 +47,16 @@ export default async function AppPage({ params }: P) {
       <div className="wrap grid gap-12 py-10 md:grid-cols-[2fr_1fr] md:py-14">
         <div className="min-w-0">
           <a href={a.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn btn-hot min-h-14 text-lg">{fill(t.app.visit, { app: a.name })}</a>
-          <h2 className="sr-only">{t.app.screenshots}</h2>
-          <ul tabIndex={0} aria-label={t.app.screenshots} className="-mx-5 mt-8 flex snap-x gap-3 overflow-x-auto px-5 pb-3 md:mx-0 md:px-0">
+          {a.screenshots.length > 0 && <h2 className="sr-only">{t.app.screenshots}</h2>}
+          {a.screenshots.length > 0 && <ul tabIndex={0} aria-label={t.app.screenshots} className="-mx-5 mt-8 flex snap-x gap-3 overflow-x-auto px-5 pb-3 md:mx-0 md:px-0">
             {a.screenshots.map((s, i) => (
               <li key={s} className="shrink-0 snap-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/img/${s}`} alt={fill(t.app.shot, { n: i + 1, app: a.name })} loading={i ? 'lazy' : 'eager'} decoding="async" className="h-[26rem] w-auto max-w-[85vw] rounded-xl border border-line object-contain md:max-w-[40rem]" />
               </li>
             ))}
-          </ul>
-          <h2 className="mt-12 text-3xl md:text-4xl">{t.app.why}</h2>
+          </ul>}
+          <h2 className="mt-12 text-3xl md:text-4xl">{a.spotted ? t.spotted.what : t.app.why}</h2>
           <div className="mt-4 max-w-[42rem] whitespace-pre-line text-lg" dir="auto">{a.story}</div>
           {ad && <div className="mt-10"><AdSpot ad={ad} t={t} /></div>}
         </div>
