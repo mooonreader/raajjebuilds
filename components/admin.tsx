@@ -52,7 +52,7 @@ export function Admin() {
   return (
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
-      <p className="num mt-2">{d.counts.users} accounts, {d.counts.votes} votes ({d.counts.votes_today} in 24 hours), {d.state.first50}/50 First 50 places taken{d.counts.errors_today > 0 && <strong className="text-red">, {d.counts.errors_today} errors in 24 hours</strong>}</p>
+      <p className="num mt-2">{d.counts.users} {d.counts.users === 1 ? 'account' : 'accounts'}, {d.counts.votes} votes ({d.counts.votes_today} in 24 hours), {d.state.first50}/50 First 50 places taken{d.counts.errors_today > 0 && <strong className="text-red">, {d.counts.errors_today} errors in 24 hours</strong>}</p>
       <nav className="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="Admin sections">{tabs.map(([n, c]) => <button key={n} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className="min-h-11 shrink-0 rounded border-2 border-ink px-4 font-semibold aria-pressed:bg-ink aria-pressed:text-white">{n}{c !== null && ` (${c})`}</button>)}</nav>
       <div className="mt-6">
         {tab === 'To check' && (pending.length ? pending.map((a) => <Review key={a.id} a={a} d={d} run={run} onEdit={() => setEdit(a)} />) : <p>Nothing to check. New apps show up here.</p>)}
