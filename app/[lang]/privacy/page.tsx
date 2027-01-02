@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Privacy policy', description: 'What 
 export default function Privacy() {
   return (
     <Prose title="Privacy policy">
-      <p className="rounded-lg bg-wash p-4"><strong>Draft.</strong> This describes what the site really does today. It still needs a Maldivian lawyer’s review. Last updated 30 December 2026.</p>
+      <p className="rounded-lg bg-wash p-4"><strong>Draft.</strong> This describes what the site really does today. It still needs a Maldivian lawyer’s review. Last updated 2 January 2027.</p>
       <p>RaajjeBuilds is run by the RaajjeBuilds team. We try to collect as little as possible. Just browsing needs no account.</p>
       <h2>What we keep, and why</h2>
       <ul>
@@ -19,14 +19,15 @@ export default function Privacy() {
         <li><strong>If you turn on “open to job or internship offers”:</strong> that choice. It is off by default, for people 18 or older, and only our admins can see it. We contact you before sharing anything with anyone.</li>
         <li><strong>If you report an app:</strong> what you write, and your account if you’re signed in when you report.</li>
         <li><strong>To stop abuse:</strong> a count of recent actions per account, deleted after two days.</li>
-        <li><strong>On your own device:</strong> your sign-in, a draft of your form and an unfinished vote. No advertising or tracking cookies.</li>
+        <li><strong>To see how the site is used:</strong> which pages are opened and for how long, presses on buttons such as vote and share, the site or app you came from, your type of device and your country. We count this ourselves, without your name, account or internet address, and delete it after 90 days. If your browser asks sites not to track you, we don’t count you.</li>
+        <li><strong>On your own device:</strong> your sign-in, a draft of your form, an unfinished vote, the day you last came by, and a random number for your current visit that is replaced after 30 quiet minutes. No advertising or tracking cookies.</li>
       </ul>
       <p>We don’t record your internet address (IP) with your votes. The companies that run our servers and sign-in do keep technical logs that include it, for security.</p>
       <h2>Who helps us run the site</h2>
       <ul><li><strong>Supabase</strong> stores the database, sign-ins and pictures. Our database is in Mumbai, India.</li><li><strong>Vercel</strong> delivers the site from servers around the world.</li><li><strong>Google</strong> or <strong>GitHub</strong> handles sign-in, whichever you choose.</li><li><strong>GitHub</strong> also stores our backups. They are locked with a key only we hold.</li></ul>
       <p>So your information is handled outside the Maldives. We don’t sell it or share it for advertising.</p>
       <h2>How long we keep it</h2>
-      <p>Until you delete it. Backups are kept for up to 30 days, so deleted information is gone from them within 30 days too.</p>
+      <p>Until you delete it, except visit counts, which go after 90 days. Backups are kept for up to 30 days, so deleted information is gone from them within 30 days too.</p>
       <h2>Your choices</h2>
       <ul>
         <li>Delete an app, or your whole account and its data, any time in <Link href="/account">My account</Link>.</li>

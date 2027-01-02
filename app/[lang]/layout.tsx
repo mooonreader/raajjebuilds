@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Header } from '@/components/header';
 import { Mark } from '@/components/mark';
 import { Providers } from '@/components/providers';
+import { VisitCounter } from '@/components/visit-counter';
 import { SITE_URL } from '@/lib/env';
 import { getState } from '@/lib/supabase-public';
 import { dict, dir, LANGS, type Lang } from '@/lib/i18n';
@@ -35,6 +36,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       <body>
         <a href="#main" className="sr-only z-50 bg-hot p-3 font-bold focus:not-sr-only focus:absolute">{t.nav.skip}</a>
         <Providers t={t} lang={lang}>
+          <VisitCounter />
           <Header />
           <main id="main" className="grow">{children}</main>
         </Providers>

@@ -46,7 +46,7 @@ export default async function AppPage({ params }: P) {
       </header>
       <div className="wrap grid gap-12 py-10 md:grid-cols-[2fr_1fr] md:py-14">
         <div className="min-w-0">
-          <a href={a.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn btn-hot min-h-14 text-lg">{fill(t.app.visit, { app: a.name })}</a>
+          <a href={a.url} data-count="open" target="_blank" rel="noopener noreferrer nofollow ugc" className="btn btn-hot min-h-14 text-lg">{fill(t.app.visit, { app: a.name })}</a>
           {a.screenshots.length > 0 && <h2 className="sr-only">{t.app.screenshots}</h2>}
           {a.screenshots.length > 0 && <ul tabIndex={0} aria-label={t.app.screenshots} className="-mx-5 mt-8 flex snap-x gap-3 overflow-x-auto px-5 pb-3 md:mx-0 md:px-0">
             {a.screenshots.map((s, i) => (

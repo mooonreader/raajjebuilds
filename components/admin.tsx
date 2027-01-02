@@ -5,6 +5,7 @@ import { uploadImage } from '@/lib/image-client';
 import { AdSpot } from './ad';
 import { CATEGORIES, type Ad, type State } from '@/lib/types';
 import { Modal, useSite } from './providers';
+import { Visitors } from './visitors';
 
 type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; talent: boolean; owner_blocked: boolean; spotted: boolean; claimed_at: string | null; source_url: string | null };
 type Claim = { id: number; app: string; slug: string; url: string; source: string | null; email: string; proof: string; created_at: string };
@@ -55,7 +56,7 @@ export function Admin() {
   if (fail) return <div className="wrap py-16"><p>Couldn’t load.</p><button className="btn btn-ink mt-4" onClick={load}>Try again</button></div>;
   if (!d) return <p className="wrap py-16" role="status">Loading…</p>;
   const pending = d.apps.filter((a) => a.status === 'pending');
-  const tabs: [string, number | null][] = [['To check', pending.length], ['All apps', d.apps.length], ['Spotted', claims.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Ads (beta)', d.ads.filter((x) => x.status === 'pending').length], ['Settings', null], ['Export', null]];
+  const tabs: [string, number | null][] = [['To check', pending.length], ['Visitors', null], ['All apps', d.apps.length], ['Spotted', claims.length], ['Reports', d.reports.length], ['Suspicious votes', d.flags.length], ['Blocked', d.blocked.length], ['App of the month', d.months.filter((m) => !m.announced_at && m.apps.length).length], ['Ads (beta)', d.ads.filter((x) => x.status === 'pending').length], ['Settings', null], ['Export', null]];
   return (
     <div className="wrap py-8">
       <h1 className="text-4xl">Admin</h1>
@@ -63,6 +64,7 @@ export function Admin() {
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="Admin sections">{tabs.map(([n, c]) => <button key={n} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className="tab">{n}{c !== null && ` (${c})`}</button>)}</nav>
       <div className="mt-6">
         {tab === 'To check' && (pending.length ? pending.map((a) => <Review key={a.id} a={a} run={run} onEdit={() => setEdit(a)} />) : <p>Nothing to check. New apps show up here.</p>)}
+        {tab === 'Visitors' && <Visitors />}
         {tab === 'All apps' && d.apps.map((a) => (
           <div key={a.id} className="border-t border-line py-4">
             <p><strong>{a.name}</strong> by {a.builder_name} ({free(a) ? 'spotted' : a.email}){a.talent && ', open to offers'}</p>

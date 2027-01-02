@@ -7,6 +7,7 @@ import type { Dict } from '@/lib/i18n/en';
 import type { Me } from '@/lib/types';
 import { SUPABASE_KEY, SUPABASE_URL } from '@/lib/env';
 import { androidIntent, isAndroid, isInApp } from '@/lib/inapp';
+import { skipMe, track } from '@/lib/track';
 
 type Pending = { id: string; name: string; at: number };
 type VoteState = { voted: boolean; votes: number };
@@ -35,6 +36,7 @@ export function Providers({ children, t, lang }: { children: ReactNode; t: Dict;
       if (!r.ok) { toast(t.errors[r.error ?? ''] ?? t.errors.offline); return r.error ?? 'error'; }
       setResults((s) => ({ ...s, [app.id]: { voted: r.voted, votes: r.votes } }));
       setMe((m) => m && { ...m, voted: on ? [...new Set([...m.voted, app.id])] : m.voted.filter((x) => x !== app.id) });
+      if (on) track('voted');
       toast(on ? fill(t.vote.thanks, { app: app.name }) : t.vote.removed);
       return null;
     } catch { toast(t.errors.offline); return 'offline'; }
@@ -49,6 +51,7 @@ export function Providers({ children, t, lang }: { children: ReactNode; t: Dict;
       try {
         const m = await call<Me | null>('me');
         setMe(m);
+        if (m?.admin) skipMe();
         const raw = localStorage.getItem(KEY);
         if (m && raw) {
           // Finishes the vote the person tapped before signing in.
@@ -61,8 +64,9 @@ export function Providers({ children, t, lang }: { children: ReactNode; t: Dict;
     })();
   }, [router, send, t, toast]);
 
-  const signIn = useCallback((vote?: { id: string; name: string }) => setAsking({ vote }), []);
+  const signIn = useCallback((vote?: { id: string; name: string }) => { track('ask'); setAsking({ vote }); }, []);
   const vote = useCallback(async (app: { id: string; name: string }, on: boolean) => {
+    if (on) track('vote');
     if (!hasSession()) { signIn(app); return false; }
     const err = await send(app, on);
     if (err === 'login') signIn(app);
@@ -115,7 +119,7 @@ function SignIn({ vote, onClose }: { vote?: { id: string; name: string }; onClos
   useEffect(() => { fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } }).then((r) => r.json()).then((s) => setGithub(s?.external?.github === true)).catch(() => {}); }, []);
   const ua = navigator.userAgent, inApp = isInApp(ua);
   const go = async (provider: 'google' | 'github') => {
-    setBusy(true);
+    setBusy(true); track('signin');
     try {
       if (vote) localStorage.setItem(KEY, JSON.stringify({ ...vote, at: Date.now() } satisfies Pending));
       else localStorage.removeItem(KEY);

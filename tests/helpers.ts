@@ -23,7 +23,7 @@ export async function user(tag = 'u'): Promise<User> {
 }
 export async function reset() {
   await q(`delete from auth.users`);
-  await q(`truncate public.shortlist, public.months, public.badges, public.milestones, public.reports, public.flags, public.nominations, public.attempts, public.admin_log, public.error_log, public.admin_emails, public.apps, public.votes cascade`);
+  await q(`truncate public.visits, public.shortlist, public.months, public.badges, public.milestones, public.reports, public.flags, public.nominations, public.attempts, public.admin_log, public.error_log, public.admin_emails, public.apps, public.votes cascade`);
   await q(`update public.settings set submissions_open=true, first_month='2027-01-01', vote_weight=0, ads_on=false`);
 }
 export async function admin() {

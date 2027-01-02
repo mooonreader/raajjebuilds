@@ -11,8 +11,8 @@ export function Share({ url, text }: { url: string; text: string }) {
   const to: [string, string][] = [['WhatsApp', `https://wa.me/?text=${both}`], ['Viber', `viber://forward?text=${both}`], ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`], ['X', `https://x.com/intent/tweet?text=${e(text)}&url=${e(url)}`]];
   return (
     <div className="flex flex-wrap gap-2">
-      {to.map(([n, h]) => <a key={n} href={h} target={h.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="btn btn-line min-h-11 px-4">{n}</a>)}
-      <CopyButton text={url} label={t.app.copyLink} done={t.login.copied} className="btn btn-line min-h-11 px-4" />
+      {to.map(([n, h]) => <a key={n} href={h} data-count={`share:${n}`} target={h.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="btn btn-line min-h-11 px-4">{n}</a>)}
+      <span data-count="share:Copy link"><CopyButton text={url} label={t.app.copyLink} done={t.login.copied} className="btn btn-line min-h-11 px-4" /></span>
     </div>
   );
 }
