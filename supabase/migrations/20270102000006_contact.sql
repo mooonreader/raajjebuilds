@@ -1,9 +1,5 @@
 -- Everyone who sends an app leaves a contact number and how they like to be reached. Only they and the admins can see it.
--- Takes out the "open to job or internship offers" choice.
-
-do $$ begin
-  if exists (select 1 from public.talent_optins) then raise exception 'someone is open to offers, tell them first'; end if;
-end $$;
+-- Takes out the "open to job or internship offers" choice. talent_optins stays for now: one builder had turned it on, and their choice is not ours to wipe unasked.
 
 -- Empty on apps sent before this, and on apps the team spotted.
 alter table public.apps add column phone text check (phone ~ '^\+[1-9][0-9]{7,14}$'),
@@ -111,4 +107,3 @@ begin
 end $$;
 
 drop function public.set_talent(boolean, boolean);
-drop table public.talent_optins;
