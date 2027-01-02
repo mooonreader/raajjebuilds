@@ -34,7 +34,7 @@ export async function admin() {
 export const form = (uid: string, o: Record<string, unknown> = {}) => ({
   name: 'Test app', url: 'https://example.com', tagline: 'A tiny app for testing', story: 'I built this to test the site properly.',
   category: 'tools', logo: `${uid}/${crypto.randomUUID()}.webp`, screenshots: [`${uid}/${crypto.randomUUID()}.webp`],
-  builder_name: 'Test Builder', permission: true, ...o,
+  builder_name: 'Test Builder', phone: '7771234', contact_by: ['viber'], permission: true, ...o,
 });
 export async function rpc(c: SupabaseClient, f: string, a: object = {}) {
   const { data, error } = await c.rpc(f, a);

@@ -16,9 +16,11 @@ export type Builder = { handle: string; name: string; island: string | null; soc
 export type Me = { admin: boolean; blocked: boolean; handle: string | null; voted: string[]; owns: string[] };
 export type MyApp = {
   id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string;
-  screenshots: string[]; builder_name: string; socials: Socials; island: string | null; status: 'pending' | 'approved' | 'rejected' | 'hidden';
+  screenshots: string[]; builder_name: string; socials: Socials; island: string | null; phone: string | null; contact_by: ContactBy[] | null; status: 'pending' | 'approved' | 'rejected' | 'hidden';
   reject_reason: string | null; live: boolean; votes: number; badges: Badge[];
 };
 export const CATEGORIES = ['business', 'community', 'education', 'entertainment', 'finance', 'food', 'games', 'government', 'health', 'news', 'productivity', 'shopping', 'tools', 'transport', 'travel', 'other'] as const;
+export const CONTACT_BY = ['viber', 'whatsapp', 'telegram', 'call', 'sms'] as const;
+export type ContactBy = (typeof CONTACT_BY)[number];
 export const SOCIALS = ['website', 'instagram', 'facebook', 'x', 'linkedin', 'github', 'tiktok'] as const;
 export const REPORT_REASONS = ['scam', 'not-theirs', 'broken', 'offensive', 'privacy', 'other'] as const;

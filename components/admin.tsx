@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { call, type Result } from '@/lib/supabase-browser';
 import { uploadImage } from '@/lib/image-client';
 import { AdSpot } from './ad';
-import { CATEGORIES, type Ad, type State } from '@/lib/types';
+import { CATEGORIES, type Ad, type ContactBy, type State } from '@/lib/types';
 import { Modal, useSite } from './providers';
 import { Visitors } from './visitors';
 
-type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; talent: boolean; owner_blocked: boolean; spotted: boolean; claimed_at: string | null; source_url: string | null };
+type A = { id: string; owner_id: string; slug: string | null; name: string; url: string; tagline: string; story: string; category: string; logo: string; screenshots: string[]; builder_name: string; socials: Record<string, string>; island: string | null; status: string; reject_reason: string | null; vote_count: number; created_at: string; email: string; live: boolean; phone: string | null; contact_by: ContactBy[] | null; owner_blocked: boolean; spotted: boolean; claimed_at: string | null; source_url: string | null };
 type Claim = { id: number; app: string; slug: string; url: string; source: string | null; email: string; proof: string; created_at: string };
 const free = (a: A) => a.spotted && !a.claimed_at;
 type Row = { id: number; app_id: string; app: string; slug: string; created_at: string };
@@ -67,7 +67,8 @@ export function Admin() {
         {tab === 'Visitors' && <Visitors />}
         {tab === 'All apps' && d.apps.map((a) => (
           <div key={a.id} className="border-t border-line py-4">
-            <p><strong>{a.name}</strong> by {a.builder_name} ({free(a) ? 'spotted' : a.email}){a.talent && ', open to offers'}</p>
+            <p><strong>{a.name}</strong> by {a.builder_name} ({free(a) ? 'spotted' : a.email})</p>
+            <Reach a={a} />
             <p className="num">{a.live ? 'live' : a.status}, {a.vote_count} votes</p>
             <p className="flex flex-wrap gap-x-5 font-semibold">
               {a.live && <a className="link min-h-11" href={`/apps/${a.slug}`}>View</a>}
@@ -102,7 +103,7 @@ export function Admin() {
             <button className="btn btn-ink">Save</button>
           </form>
         )}
-        {tab === 'Export' && <div className="flex flex-col items-start gap-3"><p className="max-w-prose">These files can hold emails and other private details. Keep them safe and delete them when you’re done.</p>{['apps', 'votes', 'talent'].map((x) => <button key={x} className="btn btn-line" onClick={async () => { try { csv(x, await call<Record<string, unknown>[]>('admin_export', { p_what: x })); } catch { toast('Export didn’t work.'); } }}>Download {x}</button>)}</div>}
+        {tab === 'Export' && <div className="flex flex-col items-start gap-3"><p className="max-w-prose">These files can hold emails, phone numbers and other private details. Keep them safe and delete them when you’re done.</p>{['apps', 'votes'].map((x) => <button key={x} className="btn btn-line" onClick={async () => { try { csv(x, await call<Record<string, unknown>[]>('admin_export', { p_what: x })); } catch { toast('Export didn’t work.'); } }}>Download {x}</button>)}</div>}
       </div>
       {edit && <Edit a={edit} onClose={() => setEdit(null)} save={async (p) => { if (await run('admin_edit_app', { p_id: edit.id, p }, 'Saved.')) setEdit(null); }} />}
       {voters && <Modal label="Votes" onClose={() => setVoters(null)}><h2 className="text-2xl">Votes for {voters.name}</h2><ul className="mt-3 max-h-[60dvh] overflow-y-auto">{voters.list.map((v) => <li key={v.user_id} className="border-t border-line py-2 text-[.9375rem]"><strong>{v.email}</strong><br />Voted {when(v.at)}. Account made {when(v.account_created_at)}. {v.total_votes} votes in total. <button className="link text-red" onClick={() => block(v.user_id, v.email)}>Block</button></li>)}{!voters.list.length && <li>No votes yet.</li>}</ul></Modal>}
@@ -138,6 +139,12 @@ function Item({ title, body, at, children }: { title: string; body?: string | nu
   return <div className="border-t border-line py-4"><p className="font-bold">{title}</p>{body && <p className="max-w-prose whitespace-pre-line">{body}</p>}{at && <p className="hint">{when(at)}</p>}<p className="mt-1 flex flex-wrap gap-x-5 font-semibold">{children}</p></div>;
 }
 
+function Reach({ a }: { a: A }) {
+  const { t } = useSite();
+  if (free(a)) return null;
+  return a.phone ? <p><a className="link num" href={`tel:${a.phone}`}>{a.phone}</a>. Prefers <strong>{a.contact_by?.map((k) => t.submit.ways[k]).join(', ')}</strong>.</p> : <p>No number. <a className="link" href={`mailto:${a.email}`}>Email them</a> instead.</p>;
+}
+
 function Review({ a, run, onEdit }: { a: A; run: (f: string, p: Record<string, unknown>, m: string) => Promise<boolean>; onEdit: () => void }) {
   const [safe, setSafe] = useState(false);
   const [why, setWhy] = useState('');
@@ -148,6 +155,7 @@ function Review({ a, run, onEdit }: { a: A; run: (f: string, p: Record<string, u
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/img/${a.logo}`} alt="" className="size-20 rounded-[22%] border-2 border-ink object-cover" /><div className="min-w-0"><h2 className="text-2xl">{a.name}</h2><p>{a.tagline}</p></div></div>
       <p className="mt-3">By <strong>{a.builder_name}</strong> ({free(a) ? 'spotted by us' : a.email}){a.island && `, ${a.island}`}. {a.category}. Sent {when(a.created_at)}.</p>
+      <Reach a={a} />
       {free(a) && a.source_url && <p className="mt-1">Found at <a className="link" href={a.source_url} target="_blank" rel="noopener noreferrer nofollow">{a.source_url}</a></p>}
       <p className="mt-3 max-w-prose whitespace-pre-line">{a.story}</p>
       <div className="mt-4 flex gap-3 overflow-x-auto">{a.screenshots.map((s) => <a key={s} href={`/img/${s}`} target="_blank" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/img/${s}`} alt="Screenshot" className="h-56 w-auto border border-ink" /></a>)}</div>

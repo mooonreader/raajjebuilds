@@ -8,12 +8,11 @@ import type { MyApp } from '@/lib/types';
 import { BadgeKey } from './badge';
 import { CopyButton, Modal, useSite } from './providers';
 
-type Mine = { talent: boolean; handle: string | null; votes: number; apps: MyApp[] };
+type Mine = { handle: string | null; votes: number; apps: MyApp[] };
 export function Account() {
   const { t, me, ready, signIn, toast } = useSite(), s = t.account;
   const [d, setD] = useState<Mine | null>(null);
   const [email, setEmail] = useState('');
-  const [adult, setAdult] = useState(false);
   const [ask, setAsk] = useState<{ app?: MyApp } | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -24,9 +23,6 @@ export function Account() {
   if (!ready || (me && !d)) return <p role="status">{t.loading}</p>;
   if (!me || !d) return <><h1 className="text-5xl">{s.title}</h1><button type="button" className="btn btn-ink mt-6" onClick={() => signIn()}>{t.nav.signIn}</button></>;
 
-  const talent = async (on: boolean) => {
-    try { const r = await call('set_talent', { p_on: on, p_is_18: adult }); if (r.ok) setD({ ...d, talent: on }); } catch { toast(t.errors.offline); }
-  };
   const remove = async () => {
     setBusy(true);
     try {
@@ -77,11 +73,6 @@ export function Account() {
         );
       })}</ul>
 
-      <section className="mt-12 border-t border-line pt-6">
-        <label className="flex items-start gap-3 text-lg font-bold"><input type="checkbox" className="mt-1 size-6 shrink-0 accent-green" checked={d.talent} disabled={!d.talent && !adult} onChange={(e) => talent(e.target.checked)} />{s.talent}</label>
-        <p className="mt-2 max-w-prose">{s.talentBody}</p>
-        {!d.talent && <label className="mt-2 flex min-h-11 items-center gap-3"><input type="checkbox" className="size-6 accent-green" checked={adult} onChange={(e) => setAdult(e.target.checked)} />{s.talent18}</label>}
-      </section>
       <section className="mt-12 border-t border-line pt-6"><h2 className="text-2xl">{s.danger}</h2><p className="mt-2">{s.dangerBody}</p><button type="button" className="btn btn-line mt-4 text-red" onClick={() => setAsk({})}>{s.danger}</button></section>
       {ask && (
         <Modal onClose={() => setAsk(null)} label={s.delete}>

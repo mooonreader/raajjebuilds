@@ -85,7 +85,7 @@ describe('inside TikTok and Instagram', () => {
 describe('submitting, approving and deleting', () => {
   it('goes from an empty form to a live app, with a draft that survives', async () => {
     const u = await user('newbuilder'), a = await admin(), c = await as(u, 'Pixel 7'); let p = await open(c, '/submit');
-    await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, /^Add your app’s name/); await says(p, /^Add a logo/);
+    await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, /^Add your app’s name/); await says(p, /^Add a logo/); await says(p, /^Add a number/); await says(p, /^Tick at least one/);
     await p.getByLabel('App name').fill('Draft App'); await p.getByLabel('Link', { exact: false }).first().fill('example.com/app'); await p.waitForTimeout(600);
     await p.reload(); expect(await p.getByLabel('App name').inputValue()).toBe('Draft App');
     await p.getByLabel('What is it, in one line?').fill('A small app made for this test'); await p.getByLabel('Why I built this').fill('<b>I wanted</b> to see the whole thing work.');
@@ -96,16 +96,18 @@ describe('submitting, approving and deleting', () => {
     await p.getByTestId('shots').setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: await png() }); await says(p, /didn’t upload/);
     await p.getByRole('button', { name: 'Try again' }).tap(); await p.waitForFunction(() => document.querySelectorAll('form img').length === 2);
     await p.getByLabel('Your name or team name').fill('Draft Builder'); await p.getByLabel('Your island').fill('K. Malé');
+    await p.getByLabel('Your contact number').fill('777 1234'); await p.getByLabel('Viber').check(); await p.getByLabel('Phone call').check();
     await p.getByLabel('I built this or have permission').check(); await p.getByRole('button', { name: 'Send for review' }).tap(); await says(p, 'Got it. Thank you.');
     const [row] = await q(`select * from apps where name='Draft App'`);
-    expect(row).toMatchObject({ status: 'pending', url: 'https://example.com/app', island: 'K. Malé' });
+    expect(row).toMatchObject({ status: 'pending', url: 'https://example.com/app', island: 'K. Malé', phone: '+9607771234', contact_by: ['viber', 'call'] });
     const img = `${BASE}/img/${row.logo}`; expect((await fetch(img)).status).toBe(404);
     expect((await fetch(`${BASE}/share/app/draft-app`)).status).toBe(404);
 
     const ac = await as(a), ap = await open(ac, '/admin'); const ok = ap.getByRole('button', { name: 'Approve and go live' });
     expect(await ok.isDisabled()).toBe(true); await ap.getByLabel(/I opened it/).check();
+    await says(ap, '+9607771234'); await says(ap, 'Viber, Phone call');
     await ok.tap(); await says(ap, 'Draft App is live.'); await ac.close();
-    p = await open(c, '/apps/draft-app'); await says(p, 'Draft Builder'); expect(await p.locator('article b').count()).toBe(1); // only the vote number: typed <b> stays text
+    p = await open(c, '/apps/draft-app'); await says(p, 'Draft Builder'); expect(await p.content()).not.toContain('7771234'); expect(await p.locator('article b').count()).toBe(1); // only the vote number: typed <b> stays text
     const r = await fetch(img); expect(r.status).toBe(200); expect(r.headers.get('cache-control')).toContain('public');
     const meta = await p.locator('meta[property="og:image"]').getAttribute('content'); expect(meta).toBe(`${BASE}/share/app/draft-app`);
     const pre = await fetch(meta!); expect(pre.headers.get('content-type')).toBe('image/jpeg'); expect((await pre.arrayBuffer()).byteLength).toBeLessThan(250_000);

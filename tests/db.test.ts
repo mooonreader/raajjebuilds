@@ -159,22 +159,42 @@ describe('privacy and permissions', () => {
     const v = await user(); const z = crypto.randomUUID();
     const calls: [string, object][] = [['admin_overview', {}], ['admin_review', { p_id: z, p_action: 'approve' }], ['admin_edit_app', { p_id: z, p: {} }],
       ['admin_block', { p_user: z, p_on: true }], ['admin_votes', { p_app: z }], ['admin_resolve', { p_kind: 'flag', p_id: 1 }],
-      ['admin_settings', { p_open: true }], ['admin_ad', { p_id: z, p_action: 'approve' }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'talent' }], ['admin_spot', { p: {} }], ['admin_claims', {}], ['admin_claim', { p_id: 1, p_yes: true }], ['log_error', { p_message: 'x', p_path: 'y' }]];
+      ['admin_settings', { p_open: true }], ['admin_ad', { p_id: z, p_action: 'approve' }], ['admin_month', { p_month: '2027-01-01', p_action: 'announce', p_app: z }], ['admin_export', { p_what: 'apps' }], ['admin_spot', { p: {} }], ['admin_claims', {}], ['admin_claim', { p_id: 1, p_yes: true }], ['log_error', { p_message: 'x', p_path: 'y' }]];
     for (const [f, a] of calls) for (const c of [anon, v.c]) await expect(rpc(c, f, a), f).rejects.toMatchObject({ code: '42501' });
   });
   it('never shows emails or private choices in public answers', async () => {
     const o = await user('secretmail'); const app = await liveApp(o);
-    await rpc(o.c, 'set_talent', { p_on: true, p_is_18: true });
     await q('select private.sync_public($1)', [app]);
     const [{ slug }] = await q('select slug from apps');
     const all = JSON.stringify(await Promise.all([rpc(anon, 'get_home'), rpc(anon, 'get_ranking'), rpc(anon, 'get_app', { p_slug: slug }), rpc(anon, 'get_builder', { p_handle: 'test-builder' })]));
-    expect(all).toContain('Test Builder'); expect(all).not.toMatch(/secretmail|talent|test\.example/);
+    expect(all).toContain('Test Builder'); expect(all).not.toMatch(/secretmail|7771234|viber|phone|test\.example/);
     expect(all).not.toContain(`"owner_id"`);
   });
-  it('only accepts the job-offers option from people who say they are 18+', async () => {
-    const v = await user();
-    expect((await rpc(v.c, 'my_account')).talent).toBe(false);
-    expect((await rpc(v.c, 'set_talent', { p_on: true, p_is_18: false })).error).toBe('age');
+  it('needs a working phone number and at least one way to be reached', async () => {
+    const v = await user(); const send = (o: Record<string, unknown>) => rpc(v.c, 'submit_app', { p: form(v.id, o) });
+    for (const phone of [undefined, '', '12345', '1234567', 'call me', '+960 777', '+96012345678', '+0123456789', '777 1234 <b>']) expect((await send({ phone })).error, String(phone)).toBe('phone');
+    for (const contact_by of [undefined, [], 'viber', ['pigeon'], ['viber', 'pigeon'], [null]]) expect((await send({ contact_by })).error, JSON.stringify(contact_by)).toBe('contact_by');
+    expect(await q('select id from apps')).toEqual([]);
+  });
+  it('keeps phone numbers in one tidy shape', async () => {
+    for (const [phone, want] of [['777-1234', '+9607771234'], ['960 999 1234', '+9609991234'], ['00960 331 1234', '+9603311234'], ['+44 (0)20 7946 0958', '+442079460958'], ['+44 20 7946 0958', '+442079460958']] as const) {
+      const v = await user(); const r = await rpc(v.c, 'submit_app', { p: form(v.id, { phone, contact_by: ['sms', 'viber', 'sms'] }) });
+      expect(await q('select phone, contact_by from apps where id=$1', [r.id]), phone).toEqual([{ phone: want, contact_by: ['viber', 'sms'] }]);
+    }
+  });
+  it('shows a number only to its owner and the admins, and lets the owner change it', async () => {
+    const [o, w, a] = await Promise.all([user(), user(), admin()]);
+    const { id } = await rpc(o.c, 'submit_app', { p: form(o.id) });
+    expect((await rpc(o.c, 'my_account')).apps[0]).toMatchObject({ phone: '+9607771234', contact_by: ['viber'] });
+    expect(JSON.stringify(await rpc(w.c, 'my_account'))).not.toContain('7771234');
+    await rpc(o.c, 'submit_app', { p: form(o.id, { phone: '9991234', contact_by: ['call', 'telegram'] }), p_id: id });
+    expect((await rpc(a.c, 'admin_overview')).apps[0]).toMatchObject({ phone: '+9609991234', contact_by: ['telegram', 'call'] });
+  });
+  it('no longer has the job-offers option', async () => {
+    const v = await user(), a = await admin();
+    await expect(rpc(v.c, 'set_talent', { p_on: true, p_is_18: true })).rejects.toThrow();
+    expect(await rpc(v.c, 'my_account')).not.toHaveProperty('talent');
+    await expect(rpc(a.c, 'admin_export', { p_what: 'talent' })).rejects.toThrow('not_allowed');
   });
   it('hides images of apps that are not live', async () => {
     const [a, b] = await Promise.all([user(), user()]); const f = form(a.id);

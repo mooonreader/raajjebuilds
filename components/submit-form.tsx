@@ -5,15 +5,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { call } from '@/lib/supabase-browser';
 import { uploadImage } from '@/lib/image-client';
 import { ISLANDS } from '@/lib/islands';
-import { CATEGORIES, SOCIALS, type MyApp, type Socials } from '@/lib/types';
+import { CATEGORIES, CONTACT_BY, SOCIALS, type ContactBy, type MyApp, type Socials } from '@/lib/types';
 import { useSite } from './providers';
 
 type Shot = { key: string; path?: string; error?: string; file?: File };
-type Form = { name: string; url: string; tagline: string; story: string; category: string; builder_name: string; island: string; socials: Socials; permission: boolean; logo: Shot | null; shots: Shot[] };
-const EMPTY: Form = { name: '', url: '', tagline: '', story: '', category: '', builder_name: '', island: '', socials: {}, permission: false, logo: null, shots: [] };
+type Form = { name: string; url: string; tagline: string; story: string; category: string; builder_name: string; island: string; socials: Socials; phone: string; contact_by: ContactBy[]; permission: boolean; logo: Shot | null; shots: Shot[] };
+const EMPTY: Form = { name: '', url: '', tagline: '', story: '', category: '', builder_name: '', island: '', socials: {}, phone: '', contact_by: [], permission: false, logo: null, shots: [] };
 const DRAFT = 'rb-draft';
 const fixUrl = (u: string) => { const s = u.trim(); return s && !/^[a-z][a-z0-9+.-]*:/i.test(s) ? `https://${s}` : s; };
 const goodUrl = (u: string) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') && !x.username; } catch { return false; } };
+// The database has the final say. This only catches slips early: 7 digits is a Maldivian number, anything else needs its country code.
+const goodPhone = (p: string) => { const x = p.replace('(0)', '').replace(/[\s().-]/g, '').replace(/^00/, '+'); return /^(\+?960)?[3679]\d{6}$/.test(x) || (/^\+[1-9]\d{7,14}$/.test(x) && !x.startsWith('+960')); };
 
 export function SubmitForm() {
   const { t, me, ready, signIn } = useSite(), s = t.submit;
@@ -33,7 +35,7 @@ export function SubmitForm() {
         const a = apps.find((x) => x.id === id && ['pending', 'rejected'].includes(x.status));
         if (a) {
           setEdit(id);
-          setF({ ...EMPTY, name: a.name, url: a.url, tagline: a.tagline, story: a.story, category: a.category, builder_name: a.builder_name, island: a.island ?? '', socials: a.socials, logo: { key: 'logo', path: a.logo }, shots: a.screenshots.map((p) => ({ key: p, path: p })) });
+          setF({ ...EMPTY, name: a.name, url: a.url, tagline: a.tagline, story: a.story, category: a.category, builder_name: a.builder_name, island: a.island ?? '', socials: a.socials, phone: a.phone ?? '', contact_by: a.contact_by ?? [], logo: { key: 'logo', path: a.logo }, shots: a.screenshots.map((p) => ({ key: p, path: p })) });
         }
         setLoaded(true);
       }).catch(() => setErr(t.errors.offline));
@@ -73,14 +75,14 @@ export function SubmitForm() {
   const submit = async () => {
     const url = fixUrl(f.url), len = (x: string) => x.trim().length;
     const wrong = [len(f.name) < 2 && 'name', !goodUrl(url) && 'url', len(f.tagline) < 5 && 'tagline', len(f.story) < 20 && 'story', !f.category && 'category',
-      !f.logo?.path && 'logo', !f.shots.some((x) => x.path) && 'shots', len(f.builder_name) < 2 && 'builder', !f.permission && 'permission'].filter(Boolean) as string[];
+      !f.logo?.path && 'logo', !f.shots.some((x) => x.path) && 'shots', len(f.builder_name) < 2 && 'builder', !goodPhone(f.phone) && 'phone', !f.contact_by.length && 'contact_by', !f.permission && 'permission'].filter(Boolean) as string[];
     setBad(wrong); setErr('');
     if (wrong.length) { form.current?.querySelector<HTMLElement>(`[data-f="${wrong[0]}"]`)?.focus(); return; }
     setState('sending');
     const socials = Object.fromEntries(Object.entries(f.socials).filter(([, v]) => v?.trim()).map(([k, v]) => [k, fixUrl(v)]));
     try {
-      const r = await call('submit_app', { p: { name: f.name, url, tagline: f.tagline, story: f.story, category: f.category, builder_name: f.builder_name, island: f.island, socials, permission: true, logo: f.logo!.path, screenshots: f.shots.filter((x) => x.path).map((x) => x.path) }, p_id: edit });
-      if (!r.ok) { setErr(t.errors[r.error ?? ''] ?? t.errors.invalid); setState('idle'); return; }
+      const r = await call('submit_app', { p: { name: f.name, url, tagline: f.tagline, story: f.story, category: f.category, builder_name: f.builder_name, island: f.island, socials, phone: f.phone, contact_by: f.contact_by, permission: true, logo: f.logo!.path, screenshots: f.shots.filter((x) => x.path).map((x) => x.path) }, p_id: edit });
+      if (!r.ok) { setErr(s.need[r.error ?? ''] ?? t.errors[r.error ?? ''] ?? t.errors.invalid); setState('idle'); return; }
       localStorage.removeItem(DRAFT); setState('done'); scrollTo(0, 0);
     } catch { setErr(t.errors.offline); setState('idle'); }
   };
@@ -126,6 +128,10 @@ export function SubmitForm() {
           <div>{Label({ k: 'builder', children: s.builder, hint: s.builderHint })}<input {...inputs('builder')} autoComplete="name" maxLength={60} value={f.builder_name} onChange={(e) => { set('builder_name', e.target.value); setBad((b) => b.filter((x) => x !== 'builder')); }} />{need('builder')}</div>
           <div>{Label({ k: 'island', children: s.island, hint: s.islandHint })}<input {...inputs('island')} list="islands" maxLength={60} value={f.island} onChange={(e) => set('island', e.target.value)} /><datalist id="islands">{ISLANDS.map((i) => <option key={i} value={i} />)}</datalist></div>
           <details><summary className="min-h-11 text-lg font-bold">{s.social}</summary><div className="mt-2 grid gap-4 md:grid-cols-2">{SOCIALS.map((k) => <label key={k} className="block"><span className="font-semibold">{k === 'x' ? 'X' : k[0].toUpperCase() + k.slice(1)}</span><input className="field mt-1" type="url" inputMode="url" autoCapitalize="none" placeholder="https://" maxLength={300} value={f.socials[k] ?? ''} onChange={(e) => set('socials', { ...f.socials, [k]: e.target.value })} /></label>)}</div></details>
+          <div>{Label({ k: 'phone', children: s.phone, hint: s.phoneHint })}<input {...inputs('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={f.phone} onChange={(e) => set('phone', e.target.value)} />{need('phone')}</div>
+          <fieldset aria-describedby={bad.includes('contact_by') ? 'e-contact_by' : undefined}><legend className="text-lg font-bold">{s.contactBy}</legend><p className="hint">{s.contactByHint}</p>
+            <div className="mt-2 flex flex-wrap gap-x-6">{CONTACT_BY.map((k, i) => <label key={k} className="flex min-h-11 items-center gap-3 text-lg"><input type="checkbox" data-f={i ? undefined : 'contact_by'} className="size-6 shrink-0 accent-green" checked={f.contact_by.includes(k)} onChange={(e) => set('contact_by', e.target.checked ? [...f.contact_by, k] : f.contact_by.filter((x) => x !== k))} />{s.ways[k]}</label>)}</div>{need('contact_by')}
+          </fieldset>
           <div><label className="flex min-h-11 items-start gap-3 text-lg"><input type="checkbox" data-f="permission" className="mt-1 size-6 shrink-0 accent-green" checked={f.permission} onChange={(e) => set('permission', e.target.checked)} />{s.permission}</label>{need('permission')}</div>
           {err && <p className="bad" role="alert">{err}</p>}
           <button className="btn btn-ink min-h-14 text-xl" disabled={state === 'sending'}>{state === 'sending' ? s.sending : s.send}</button>
